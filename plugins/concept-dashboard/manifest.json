@@ -1,0 +1,11 @@
+{
+  "id": "concept-dashboard",
+  "name": "Concept Dashboard",
+  "version": "1.0.0",
+  "minAppVersion": "1.6.0",
+  "description": "Generate rich analytical dashboards for tags and concepts in your vault with NLP-powered insights",
+  "author": "Concept Dashboard Contributors",
+  "authorUrl": "https://github.com/YellowKidokc/Obsidian-Tags-Data-Analytics",
+  "fundingUrl": "",
+  "isDesktopOnly": true
+}

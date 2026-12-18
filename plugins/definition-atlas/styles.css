@@ -1,0 +1,145 @@
+.modal.atlas-modal {
+  width: min(920px, 95vw);
+  background: #0b1420;
+  color: #deebfa;
+}
+.atlas {
+  --atlas-gold: #ebb865;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  background: #0b1420;
+  color: #c2d4e6;
+  line-height: 1.5;
+}
+.atlas h2,
+.atlas h3 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  color: #e4effb;
+  margin: 8px 0 18px;
+}
+.atlas h2 {
+  font-size: 2em;
+}
+.atlas small,
+.atlas summary {
+  color: var(--atlas-gold);
+  letter-spacing: 0.08em;
+}
+.atlas summary {
+  cursor: pointer;
+}
+.atlas details {
+  margin: 14px 0;
+  border: 1px solid #283e54;
+  border-radius: 6px;
+  padding: 12px;
+}
+.atlas blockquote {
+  background: #112c35;
+  border-left: 2px solid #66cfcb;
+  padding: 16px;
+  margin: 12px 0;
+}
+.atlas pre {
+  white-space: pre-wrap;
+  max-height: 36vh;
+  overflow: auto;
+  color: #c2d4e6;
+}
+.atlas-grid {
+  display: grid;
+  grid-template-columns: minmax(225px, 32%) 1fr;
+  gap: 26px;
+}
+.atlas-grid > div:first-child {
+  padding: 12px;
+  background: #111f2f;
+  border-radius: 10px;
+}
+.atlas-menu {
+  max-height: 45vh;
+  overflow: auto;
+}
+.atlas input:not([type="checkbox"]),
+.atlas select,
+.atlas button {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 10px;
+  margin: 6px 0;
+  background: #111e2e;
+  color: #c2d4e6;
+  border: 1px solid #2b4055;
+  text-align: left;
+  white-space: normal;
+}
+.atlas button:hover,
+.atlas button:focus {
+  background: #23384e;
+  color: #ffce81;
+}
+.atlas .atlas-Definition button,
+.markdown-rendered a.atlas-def {
+  color: #d69a39;
+  text-decoration: underline dotted;
+}
+.atlas .atlas-Relation button {
+  color: #77dbca;
+}
+.atlas .atlas-External a {
+  display: block;
+  color: #d6a6ee;
+}
+.atlas input[type="checkbox"] {
+  margin-left: 10px;
+}
+@media (max-width: 650px) {
+  .atlas-grid {
+    grid-template-columns: 1fr;
+  }
+  .atlas-menu {
+    max-height: 18vh;
+  }
+}
+.atlas-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 14px 0;
+  font-size: 0.88em;
+}
+.atlas-controls label {
+  display: flex;
+  align-items: center;
+}
+.atlas-tree strong {
+  display: inline-block;
+  border: 1px solid var(--atlas-gold);
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.atlas-tree > div {
+  border-left: 1px solid #58728b;
+  margin-left: 14px;
+  padding-left: 18px;
+  display: flow-root;
+}
+.atlas-tree > div[hidden] {
+  display: none;
+}
+.atlas-tree :is(button, a) {
+  position: relative;
+}
+.atlas-tree :is(button, a)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  left: -19px;
+  border-top: 1px solid currentColor;
+}
+.atlas-tree .atlas-External a {
+  margin: 10px 0;
+}

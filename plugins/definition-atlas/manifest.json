@@ -1,0 +1,9 @@
+{
+  "id": "definition-atlas",
+  "name": "Definition Atlas",
+  "version": "0.2.0",
+  "minAppVersion": "1.6.0",
+  "description": "Trace definitions, language records and relationships across a research vault.",
+  "author": "Theophysics Research Initiative",
+  "isDesktopOnly": false
+}

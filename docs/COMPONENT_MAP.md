@@ -71,6 +71,10 @@ Obsidian-Plugin-Module-Notes is preserved under docs/module-notes with history a
 
 ## External review and visualization additions
 
+- [Auto Link Title](../plugins/obsidian-auto-link-title/IMPORT_STATUS.md) fetches page titles for pasted URLs as an optional standalone Obsidian plugin.
+- [Concept Dashboard](../plugins/concept-dashboard/IMPORT_STATUS.md) counts tags and links dashboards to matching Atlas terms on desktop.
+- [Definition Atlas](../plugins/definition-atlas/README.md) owns object notes, typed links and generated reading notes.
+- [Note Definitions](../plugins/note-definitions/IMPORT_STATUS.md) adds plain-text hover previews and navigation to Atlas terms.
 - plugins/second-brain-black-hole: optional MIT-licensed visualization plugin and standalone HTML importer; plugin build passes, two-note fixture preserves source bytes. Live Obsidian/GPU acceptance pending.
 - vendor/plannotator: pinned upstream submodule for a separate review adapter. Local checkout/build is incomplete; see PLANNOTATOR_INTEGRATION.md and initialize the dependency in a fresh checkout. No agent hooks or real Inbox settings were installed.
 - docs/external-references/PhD_NOTES_REFERENCE.md: linked reference to the supplied research vault, plus four original workflow templates in templates/research-workflows. The personal 112 MB vault is not republished as application code.
