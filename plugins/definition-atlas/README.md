@@ -47,3 +47,11 @@ deps=$(mktemp -d)
 npm install --prefix "$deps" jsdom@29
 NODE_PATH="$deps/node_modules" node smoke.cjs
 ```
+
+## 0.3.0 · FIS integration
+
+The native catalog adds Reviewer State, Convergence (CON) and Series. Run node build.cjs with the sibling semantic-ai esbuild dependencies installed. The build normalizes Markdown line endings for the prompt catalog.
+
+Start the companion FIS Dashboard at http://127.0.0.1:3000 on your computer. Use Research notes with DeepSeek or Open Series Atlas from the command palette. These desktop views use the local dashboard in a webview. Native commands remain independent. Browser and Obsidian webview storage may be separate. Transfer series and convergence records with their export and import buttons.
+
+Select a folder explicitly to search its Markdown. The dashboard skips dot paths, _refs and _Dashboards, files over 16 MiB and unreadable metadata. Public queries go to Wikipedia or Crossref. Research drafts require a preview and one approved paid DeepSeek request. Keep DEEPSEEK_API_KEY in the environment of the dashboard process. The native plugin's earlier DeepSeek commands have separate settings. Verify all citations before copying a proposal into your notes.

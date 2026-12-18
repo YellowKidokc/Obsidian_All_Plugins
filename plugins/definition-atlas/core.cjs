@@ -14,6 +14,9 @@ const types = [
   "Audit",
   "Source Atom",
   "Media",
+  "Reviewer State",
+  "Convergence (CON)",
+  "Series",
 ];
 const fields = [
   "",
@@ -31,6 +34,9 @@ const fields = [
   "verdict",
   "locator",
   "media_url",
+  "reviewer review_date verdict",
+  "converging_domains what_converges independence_evidence witnesses grade kill_condition linked_isomorphisms",
+  "scope papers support mappings fractures consilience definitions round_trip",
 ];
 const language = " { lemma: null, strongs: null, translit: null, gloss: null }";
 function template(type, id, label) {

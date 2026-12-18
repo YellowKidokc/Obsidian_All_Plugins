@@ -47,7 +47,10 @@ var require_core = __commonJS({
       "Falsification/Kill Condition",
       "Audit",
       "Source Atom",
-      "Media"
+      "Media",
+      "Reviewer State",
+      "Convergence (CON)",
+      "Series"
     ];
     var fields = [
       "",
@@ -64,7 +67,10 @@ var require_core = __commonJS({
       "kill_condition",
       "verdict",
       "locator",
-      "media_url"
+      "media_url",
+      "reviewer review_date verdict",
+      "converging_domains what_converges independence_evidence witnesses grade kill_condition linked_isomorphisms",
+      "scope papers support mappings fractures consilience definitions round_trip"
     ];
     var language = " { lemma: null, strongs: null, translit: null, gloss: null }";
     function template2(type, id, label) {
@@ -1357,7 +1363,10 @@ var guidance = [
   "State what would rule out the claim.",
   "Record the review criteria and verdict.",
   "Locate the smallest independently verifiable passage.",
-  "Record origin, rights and context."
+  "Record origin, rights and context.",
+  "Record review events and their limits.",
+  "Show two or more independent domains, their shared structure and what could defeat independence.",
+  "Record the governing question, reading order, consilience and unresolved fractures."
 ];
 function button(el, text, action) {
   const b = el.createEl("button", { text });
@@ -1402,6 +1411,23 @@ function note(category, id, label) {
     "status: draft\n",
     "status: draft\n" + category.fields.map((k) => k + ":\n").join("")
   );
+}
+function openWorkspace(p, section = "obsidian") {
+  const d = dialog(p.app, "Definition Atlas \xB7 FIS");
+  d.modalEl.addClass("fis-atlas-modal");
+  const base2 = "http://127.0.0.1:3000/definition-atlas/index.html#";
+  const url = base2 + section;
+  d.contentEl.createEl("a", { text: "Open in browser \u2197", attr: { href: url, target: "_blank", rel: "noopener" } });
+  d.contentEl.createEl("small", { text: "  \xB7  Requires the local FIS dashboard on port 3000. Select a folder to search." });
+  const frame = document.createElement("webview");
+  if (typeof frame.getURL !== "function") {
+    d.contentEl.createEl("p", { text: "Use Open in browser on this device." });
+    return;
+  }
+  frame.setAttribute("title", "FIS Atlas");
+  frame.setAttribute("src", url);
+  frame.addEventListener("did-fail-load", () => new import_obsidian.Notice("Start FIS on port 3000, then reopen the Atlas."));
+  d.contentEl.appendChild(frame);
 }
 function catalog(p) {
   const d = dialog(p.app, "Theophysics  /  Definition Atlas");
@@ -1765,6 +1791,8 @@ var Panel = class extends import_obsidian.ItemView {
     el.createEl("small", { text: "THEOPHYSICS" });
     el.createEl("h2", { text: "Definition Atlas" });
     button(el, "Browse categories  /  New object", () => catalog(p));
+    button(el, "Research notes \xB7 DeepSeek", () => openWorkspace(p));
+    button(el, "Series Atlas", () => openWorkspace(p, "series/GOD-IS"));
     const files = p.files(), o = files.find((x) => x.path === p.current?.path);
     if (!o) {
       el.createEl("p", { text: "Open a Markdown note to start." });
@@ -1864,6 +1892,8 @@ var Atlas = class extends import_obsidian.Plugin {
       await w.revealLeaf(leaf);
     };
     this.addRibbonIcon("book-open", "Definition Atlas", open);
+    this.addCommand({ id: "research", name: "Research notes with DeepSeek", callback: () => openWorkspace(this) });
+    this.addCommand({ id: "series-atlas", name: "Open Series Atlas", callback: () => openWorkspace(this, "series/GOD-IS") });
     this.addCommand({ id: "open", name: "Open right panel", callback: open });
     this.addCommand({
       id: "categories",
