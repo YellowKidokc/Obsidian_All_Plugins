@@ -4,7 +4,9 @@
 
 For: Codex. From David, drafted with claude-opus55. Build each item as its own component (own .bat + own script that works alone), then one main launcher that chains them. Portable: must run from any folder after a GitHub download. GUI, not command line, for anything David clicks. Dark theme. Never move, rename or delete David's files without a proposal sheet he approves.
 
-Target test vault: `\\192.168.2.50\h_hp\Obsidian\Witness` (no .obsidian folder yet — it is not a vault yet; make it one only when David says go).
+Witness vault: `\\192.168.2.50\h_hp\Obsidian\Witness` is the OUTSIDE-THEORY vault — the theories, laws and worldviews our papers are graded AGAINST (TH_* folders, Worldviews, Phase_Transitions, MASTER_THEORY_TRUTHS.xlsx, theory_relationships.json). It is not our canon; keep it separate. It has no .obsidian folder yet — make it a vault only when David says go; test on a copy. Typed links from papers to Witness items use their own edge kinds (compared_with, extends, conflicts_with, witnessed_by) and never promote a Witness item into canon.
+
+Vault map: extend the existing `apps/dashboard/FOLDER_SNAPSHOT.bat` + `tools/folder_snapshot.py` (spec and tests already exist) instead of starting new.
 
 ## 1. Typed-links plugin (designed Dec 20, never built)
 Engine exists in `docs/typed-links/` (GPT-61: schema.yaml, check.py, trace, grace_pilot, api15_bridge). Ontology: `docs/MIND_MAP_ONTOLOGY.md`. Build the Obsidian plugin on top of it:
