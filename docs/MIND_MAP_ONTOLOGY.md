@@ -130,3 +130,7 @@ Two papers, three experiences: ninth grade = the story; college = the mind map; 
 ## 8. Palettes (shared architecture, own colors)
 
 Consilience: gold · God IS: brown and antique gold · Logos Papers: their established look · others: later (blue, green).
+
+---
+
+*Be grateful for the discovery, humble about its origin, rigorous about its truth, and generous with its attribution.* This line sits at the foot of every map page.
