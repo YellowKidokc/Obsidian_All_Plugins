@@ -16,7 +16,14 @@ def check(g):
     """Fix what can be fixed, report the rest. Never drops a node silently."""
     notes = []
     ids = set()
+    import re as _re
+    first = lambda v: _re.split(r"[\s(,;:]", str(v).strip().lower(), maxsplit=1)[0] if v is not None else v
     for n in g["nodes"]:
+        # models sometimes add commentary after the value ("adm (paper states ...)"): keep the first word
+        if n.get("w") not in WARRANTS_OK and first(n.get("w")) in WARRANTS_OK:
+            n["w"] = first(n["w"])
+        if n.get("part") not in PARTS_OK and first(n.get("part")) in PARTS_OK:
+            n["part"] = first(n["part"])
         n.setdefault("layer", "api")
         n.setdefault("obs", [])
         n.setdefault("claim", n.get("t", ""))
