@@ -1,0 +1,775 @@
+{
+ "meta": {
+  "title": "God as Root",
+  "subtitle": "GI.01 · classification graph · seed from the Oct 25 graph",
+  "series": "GOD IS",
+  "paper": "GI.01"
+ },
+ "nodes": [
+  {
+   "id": "A0",
+   "t": "God is",
+   "tier": 0,
+   "part": "initial_condition",
+   "role": "axiom",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "The self-existent Triune God is the ground of all created reality.",
+   "rcpt": "David's ruling (the one node meeting all five canon conditions)",
+   "scope": "—",
+   "out": "—",
+   "canon": "canon",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "P3",
+   "t": "Consistent reasoning holds",
+   "tier": 2,
+   "part": "rule",
+   "role": "assumption",
+   "reg": "formal",
+   "w": "adm",
+   "claim": "Non-contradiction and identity hold in the framework.",
+   "rcpt": "Presupposed by every proof",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 1
+  },
+  {
+   "id": "A1.1",
+   "t": "Existence",
+   "tier": 1,
+   "part": "initial_condition",
+   "role": "corollary of A0",
+   "reg": "formal",
+   "w": "cond",
+   "claim": "Something exists rather than nothing. Follows directly from God is.",
+   "rcpt": "Derived from A0 (October A0 rerun); its denial is also self-defeating",
+   "scope": "—",
+   "out": "Holds",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 1
+  },
+  {
+   "id": "A1.2",
+   "t": "Distinction",
+   "tier": 1,
+   "part": "state",
+   "role": "corollary of A0",
+   "reg": "formal",
+   "w": "cond",
+   "claim": "What exists admits of distinction: first of all, Creator and creature.",
+   "rcpt": "Derived from A0 with free creation (October A0 rerun)",
+   "scope": "—",
+   "out": "Holds",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 1
+  },
+  {
+   "id": "SPIRIT",
+   "t": "The Spirit",
+   "tier": 3,
+   "part": "agent",
+   "role": "definition",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "The one who awakens; the only agent who may act on a person at phase -1.",
+   "rcpt": "GRACE-001 agent list (revelation)",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "PERSON",
+   "t": "The person",
+   "tier": 3,
+   "part": "agent",
+   "role": "definition",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "The one who responds; the only agent who may accept or refuse.",
+   "rcpt": "GRACE-001 agent list",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "ADV",
+   "t": "The adversary",
+   "tier": 3,
+   "part": "agent",
+   "role": "definition",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "Can keep a person's door closed; cannot open it or restore.",
+   "rcpt": "ThreeAgents.lean (conditional model)",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "PHASE",
+   "t": "Phase: -1, 0, +1",
+   "tier": 3,
+   "part": "state",
+   "role": "definition",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "Away, awakened but undecided, or turned toward God.",
+   "rcpt": "GRACE-001 state space",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "PSIGN",
+   "t": "The bondage premise",
+   "tier": 3,
+   "part": "rule",
+   "role": "named premise",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "The operations available to a fallen will preserve its orientation.",
+   "rcpt": "Witnesses: Jer 13:23; Augustine; Luther (1525)",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "FC",
+   "t": "Free choice",
+   "tier": 3,
+   "part": "agent",
+   "role": "named premise",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "The person's response could truly have gone the other way.",
+   "rcpt": "FREE-CHOICE-001: nine checks pass at scope; freedom itself admitted",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "BC6a",
+   "t": "An outside source exists",
+   "tier": 3,
+   "part": "boundary",
+   "role": "named premise",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "Restoration has a source outside every created system. (Proposed split of BC6.)",
+   "rcpt": "Proposal, Oct 25 rerun",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [
+    [
+     "missing bridge",
+     "most of BC6's 71 dependents may need only this half",
+     "OPEN"
+    ]
+   ],
+   "layer": "api",
+   "order": 0
+  },
+  {
+   "id": "BC6b",
+   "t": "The source never runs out",
+   "tier": 3,
+   "part": "boundary",
+   "role": "named premise",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "The outside source's capacity is unlimited. (Proposed split of BC6.)",
+   "rcpt": "Witness: the Soteriological Limit theorem (any finite source is exhausted)",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [],
+   "layer": "api",
+   "order": 0
+  },
+  {
+   "id": "BC2",
+   "t": "Grace external to the system",
+   "tier": 3,
+   "part": "boundary",
+   "role": "theorem",
+   "reg": "spiritual",
+   "w": "cond",
+   "claim": "A moral system closed to outside help cannot raise its own coherence.",
+   "rcpt": "Wall.lean + the bondage premise",
+   "scope": "States and moves (in the model)",
+   "out": "Holds",
+   "canon": "open",
+   "obs": [
+    [
+     "type mismatch",
+     "the old thermodynamic proof: people are not closed physical systems",
+     "FATAL"
+    ],
+    [
+     "missing bridge",
+     "the Wall route needs only the bondage premise",
+     "RESOLVED"
+    ]
+   ],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "W1",
+   "t": "The Wall (orbit theorem)",
+   "tier": 4,
+   "part": "rule",
+   "role": "theorem",
+   "reg": "formal",
+   "w": "proved",
+   "claim": "What every internal operation preserves stays fixed; changing it needs an operation from outside.",
+   "rcpt": "Wall.lean: invariant_preserved, change_requires_outside_op (no custom axioms)",
+   "scope": "Formal, any system",
+   "out": "Holds",
+   "canon": "open (4 of 5 gates; awaiting David's ruling)",
+   "obs": [],
+   "layer": "framework",
+   "order": 1
+  },
+  {
+   "id": "C8.1",
+   "t": "Self-flip impossible",
+   "tier": 4,
+   "part": "conservation_law",
+   "role": "theorem",
+   "reg": "spiritual",
+   "w": "cond",
+   "claim": "No person can flip their own sign.",
+   "rcpt": "Wall.lean: works_cannot_flip",
+   "scope": "States and moves (in the model)",
+   "out": "Holds",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "C8.2",
+   "t": "Works cannot restore",
+   "tier": 4,
+   "part": "conservation_law",
+   "role": "theorem",
+   "reg": "spiritual",
+   "w": "cond",
+   "claim": "No amount of works performed from inside restores the orientation.",
+   "rcpt": "Wall.lean; Z3 valid from its own premises",
+   "scope": "States and moves (in the model)",
+   "out": "Holds",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "REC",
+   "t": "The record is never erased",
+   "tier": 4,
+   "part": "conservation_law",
+   "role": "theorem",
+   "reg": "spiritual",
+   "w": "cond",
+   "claim": "Restoration preserves the person's identity and history.",
+   "rcpt": "Wall.restore_preserves_identity; Grace001Consent record theorems",
+   "scope": "States and moves (in the model)",
+   "out": "Holds",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "GA",
+   "t": "Awaken",
+   "tier": 4,
+   "part": "operator",
+   "role": "definition",
+   "reg": "spiritual",
+   "w": "adm",
+   "claim": "Moves a person from -1 to 0. Only the Spirit may do it.",
+   "rcpt": "GRACE-001 port A; Lean only_spirit_awakens",
+   "scope": "—",
+   "out": "—",
+   "canon": "open",
+   "obs": [
+    [
+     "definitional conflict",
+     "GPT: the phase model can assume its conclusion; labeled a theological premise",
+     "RESOLVED"
+    ]
+   ],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "GR",
+   "t": "Respond",
+   "tier": 4,
+   "part": "operator",
+   "role": "theorem",
+   "reg": "spiritual",
+   "w": "cond",
+   "claim": "The awakened person accepts or refuses; both are real outcomes from one starting state.",
+   "rcpt": "Grace001Consent.both_responses_permitted",
+   "scope": "States and moves (in the model)",
+   "out": "Holds",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "GG",
+   "t": "Grow",
+   "tier": 4,
+   "part": "operator",
+   "role": "theorem",
+   "reg": "spiritual",
+   "w": "cond",
+   "claim": "Restoring growth begins only after acceptance. (Sanctification.)",
+   "rcpt": "GRACE-001 port G; growth rate is a chosen placeholder",
+   "scope": "States and moves (in the model)",
+   "out": "Holds",
+   "canon": "open",
+   "obs": [],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "BRJ",
+   "t": "Justification <-> reset",
+   "tier": 5,
+   "part": "operator",
+   "role": "isomorphism",
+   "reg": "formal <-> spiritual",
+   "w": "proved",
+   "claim": "Justification behaves exactly like a reset of standing: declared once, unchanged by repetition.",
+   "rcpt": "JUSTIFICATION_RESET_BRIDGE/BRIDGE_REPORT.md",
+   "scope": "States and moves, on standing only",
+   "out": "Holds (fails for the whole person, as expected)",
+   "canon": "open",
+   "obs": [
+    [
+     "scale mismatch",
+     "full-person map fails; standing-only map passes",
+     "RESOLVED"
+    ]
+   ],
+   "layer": "framework",
+   "order": null
+  },
+  {
+   "id": "BRG",
+   "t": "Gravity <-> grace",
+   "tier": 5,
+   "part": "operator",
+   "role": "isomorphism",
+   "reg": "physical <-> spiritual",
+   "w": "fail",
+   "claim": "“You can resist grace. You can't resist gravity.” States match; the response step has no counterpart.",
+   "rcpt": "GravityAndGrace.lean; Law1GeodesicAndRocket.lean",
+   "scope": "States only",
+   "out": "Fails as a mechanism",
+   "canon": "open (kept on record)",
+   "obs": [
+    [
+     "known countermodel",
+     "gravity has no self-step",
+     "FATAL"
+    ]
+   ],
+   "layer": "framework",
+   "order": null
+  },
+  {
+   "id": "L5",
+   "t": "The cross (Law 5)",
+   "tier": 5,
+   "part": "rule",
+   "role": "theorem",
+   "reg": "spiritual",
+   "w": "cond",
+   "claim": "Within these definitions, the judge who pays satisfies justice and mercy at full strength.",
+   "rcpt": "Law5JusticeMercy.lean: cross_maximizes_both",
+   "scope": "Within stated definitions",
+   "out": "Holds; uniqueness open",
+   "canon": "open",
+   "obs": [
+    [
+     "missing bridge",
+     "judge-pays is a hypothesis, not yet derived (round 2)",
+     "OPEN"
+    ]
+   ],
+   "layer": "framework",
+   "order": 0
+  },
+  {
+   "id": "JUDGES",
+   "t": "The Judges cycle",
+   "tier": 5,
+   "part": "observable",
+   "role": "empirical hypothesis",
+   "reg": "embodied (historical)",
+   "w": "unv",
+   "claim": "Before Pentecost, renewals tied to a leader end when the leader dies (Judg 2:18-19; 2 Chr 24:17-18).",
+   "rcpt": "Proposed test, Oct 25",
+   "scope": "—",
+   "out": "Not yet established",
+   "canon": "open",
+   "obs": [],
+   "layer": "api",
+   "order": 3
+  },
+  {
+   "id": "TEST04",
+   "t": "Grace response time",
+   "tier": 5,
+   "part": "observable",
+   "role": "empirical hypothesis",
+   "reg": "embodied (historical)",
+   "w": "disp",
+   "claim": "As preparation P(t) rises, falls become more complex.",
+   "rcpt": "test04_results.json (two inconsistent datasets)",
+   "scope": "—",
+   "out": "Not yet established",
+   "canon": "open",
+   "obs": [
+    [
+     "definitional conflict",
+     "P(t) is hand-assigned and rises with the date, so it measures time",
+     "OPEN"
+    ]
+   ],
+   "layer": "framework",
+   "order": 3
+  },
+  {
+   "id": "FRUIT",
+   "t": "Fruit, readable over time",
+   "tier": 5,
+   "part": "observable",
+   "role": "empirical hypothesis",
+   "reg": "embodied",
+   "w": "unv",
+   "claim": "Growth shows up as observable fruit over time (Gal 5:22-23).",
+   "rcpt": "System Frame: observables",
+   "scope": "—",
+   "out": "Not yet established",
+   "canon": "open",
+   "obs": [
+    [
+     "missing bridge",
+     "no measurement protocol yet",
+     "OPEN"
+    ]
+   ],
+   "layer": "framework",
+   "order": 4
+  }
+ ],
+ "edges": [
+  {
+   "from": "P3",
+   "to": "A0",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "A1.1",
+   "to": "A0",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "A1.2",
+   "to": "A0",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "SPIRIT",
+   "to": "A0",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "PERSON",
+   "to": "A0",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "ADV",
+   "to": "A0",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "PHASE",
+   "to": "A1.2",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "PSIGN",
+   "to": "A0",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "FC",
+   "to": "PERSON",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "BC6a",
+   "to": "A0",
+   "type": "depends_on",
+   "why": "",
+   "layer": "api"
+  },
+  {
+   "from": "BC6b",
+   "to": "BC6a",
+   "type": "depends_on",
+   "why": "",
+   "layer": "api"
+  },
+  {
+   "from": "BC2",
+   "to": "W1",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "BC2",
+   "to": "PSIGN",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "W1",
+   "to": "P3",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "C8.1",
+   "to": "W1",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "C8.1",
+   "to": "PSIGN",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "C8.2",
+   "to": "W1",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "C8.2",
+   "to": "PSIGN",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "REC",
+   "to": "SPIRIT",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "REC",
+   "to": "PERSON",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "GA",
+   "to": "SPIRIT",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "GA",
+   "to": "PHASE",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "GA",
+   "to": "BC6a",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "GR",
+   "to": "GA",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "GR",
+   "to": "FC",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "GR",
+   "to": "PERSON",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "GG",
+   "to": "GR",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "GG",
+   "to": "BC6a",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "BRJ",
+   "to": "GR",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "BRG",
+   "to": "GR",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "L5",
+   "to": "REC",
+   "type": "derived_from",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "JUDGES",
+   "to": "BRJ",
+   "type": "depends_on",
+   "why": "",
+   "layer": "api"
+  },
+  {
+   "from": "JUDGES",
+   "to": "GG",
+   "type": "depends_on",
+   "why": "",
+   "layer": "api"
+  },
+  {
+   "from": "TEST04",
+   "to": "BC2",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "FRUIT",
+   "to": "GG",
+   "type": "depends_on",
+   "why": "",
+   "layer": "framework"
+  },
+  {
+   "from": "BRG",
+   "to": "BRJ",
+   "type": "challenges",
+   "why": "Same response step: works for standing (BRJ), has no counterpart in gravity (BRG).",
+   "layer": "framework"
+  },
+  {
+   "from": "FRUIT",
+   "to": "GG",
+   "type": "predicts",
+   "why": "If growth is real, it should show as fruit over time.",
+   "layer": "api",
+   "crossing": "0 -> 4"
+  },
+  {
+   "from": "JUDGES",
+   "to": "GG",
+   "type": "predicts",
+   "why": "Leader-tied renewal ending at death is what growth without indwelling looks like.",
+   "layer": "api",
+   "crossing": "0 -> 3"
+  }
+ ]
+}
