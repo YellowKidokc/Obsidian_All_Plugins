@@ -51,12 +51,29 @@ Domains (axis 2):
 
 Truth order (from the architecture, Master Equation sheet v4.3): 0 God · 1 Formal (logic + math) · 2 Empirical · 3 Historical · 4 Personal.
 
+## 1b. Primitives: four questions plus three structures (2026-12-20)
+
+@sig who=claude-opus55 date=2026-12-20 role=edit
+@attr credit=gpt-61 for=structure ref=PRIMITIVES note=state_difference_interaction_direction_and_three_missing_structures
+
+The four questions (existence = state, distinction = difference, relation = interaction, orientation = direction of change) yield only **persistence**. Three more structures are required, and every object or bridge that uses them must name them:
+
+| Structure | Gives | Object kind |
+|---|---|---|
+| Boundary / partition (inside vs outside; allowed vs forbidden) | constraint, outside intervention | `environment` (a shared, named scope several claims can point to) |
+| Target / reference state (what "toward" and "restoration" mean) | restoration | `purpose`; edge `fulfills` runs up toward it |
+| Regime change vs change within a regime | transformation; justification (new frame, idempotent) vs sanctification (flow) | field `regime: within | change` on operator objects |
+
+Also new: object kind `perspective` (a named map: which objects and edge types it exposes, and why).
+
+**Gate, Law 9:** conservation in physics comes from a symmetry (Noether). Law 9's moral conservation stays marked *analogy* until a symmetry of moral action is named and stated. `@todo who=crew due=open` name the symmetry.
+
 ## 2. Connections (an edge must say WHY)
 
 ```
 defines  depends_on  derived_from  supports  contradicts  qualifies  illustrates
 presupposes  corresponds_to  independently_confirms  predicts  fulfills  cites
-challenges  replaces  revises  belongs_to
+challenges  replaces  revises  belongs_to  fulfills
 ```
 
 Every edge record: `from`, `to`, `type`, `justification`, `source`, `reviewer`, `date`, `status`, plus two fields from the architecture:
