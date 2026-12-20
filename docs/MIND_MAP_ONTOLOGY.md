@@ -16,7 +16,21 @@ The mind map is not drawn. It is generated from the objects and connections that
 
 ## 1. Objects (every point on the map)
 
-Every object gets a permanent ID and these fields: `id`, `class`, `title`, `order` (0-4), `status` (derived | converged | open | fitted | broke), `plain` (ninth-grade explanation that does not use the word being defined), `source`, `@sig`.
+**Classification is five separate axes, never one box** (correction from gpt-61's review, 2026-12-20). One proposition can be a claim by kind, in theology by domain, a premise in one derivation and a conclusion in another, and disputed by status, all at once.
+
+| Axis | Values | Per object or per use? |
+|---|---|---|
+| 1. Identity + kind | permanent `id`; kind: claim, definition, question, answer, derivation, equation, source, verse, event, person, story, media, worldview | per object |
+| 2. Domains | one or more of the classes below | per object |
+| 3. Role | premise, conclusion, evidence, interpretation, objection, illustration, definition-use | **per occurrence**: the same object takes different roles in different places |
+| 4. Status | derived, converged, open, fitted, broke, disputed, corrected, superseded (versioned, with date) | per object, versioned |
+| 5. Typed relations | section 2, each with provenance | per edge |
+
+Every object also carries: `title`, `order` (0-4), `plain` (ninth-grade explanation that does not use the word being defined), `layer` (api | framework), `source`, `@sig`.
+
+A source is not "evidence" by itself. It becomes evidence for one claim, under a stated interpretation, through one reviewed `supports` edge.
+
+Domains (axis 2):
 
 | Class | Objects |
 |---|---|
@@ -48,6 +62,12 @@ challenges  replaces  revises  belongs_to
 Every edge record: `from`, `to`, `type`, `justification`, `source`, `reviewer`, `date`, `status`, plus two fields from the architecture:
 - `operation`: derivation | investigation | convergence | inversion | uniqueness
 - `crossing`: `from_order -> to_order` when the edge crosses truth orders (required; a crossing with no justification is flagged)
+- `layer`: api | framework, plus `promoted_by` and `promoted_date` once it passes the gate
+- `independently_confirms` must also say **why** the confirmation is independent, or it is flagged
+
+## 2b. API vs framework: the gate
+
+API output is a proposal. The framework is what we stand behind. **Nothing moves from api to framework automatically.** An API run suggests objects and edges (`layer: api`); crew review promotes them (`layer: framework`, `promoted_by`, `promoted_date`); David rules only where the crew disagrees. Public maps show framework only. Research mode shows api proposals in a different color. The promotion queue (api proposals awaiting review, ranked by how much framework they touch) is the crew's work-order list. An API run is measured by how many of its proposals get promoted.
 
 Tags help find things. Edges let us rebuild the reasoning.
 
@@ -71,6 +91,7 @@ Tags help find things. Edges let us rebuild the reasoning.
 | API_12_PLAIN | fills the `plain` field on every object; Personal: stories | illustrates |
 | API_13_MEQ | sets `order` and Law on objects | corresponds_to (to the Ten Laws) |
 | API_14_CONSILIENCE | (none new) | independently_confirms (within the paper) |
+| **API_15_CONNECTION_MAP** | the full object inventory with every occurrence and its role (see `API_15_CONNECTION_MAP.md`) | every typed edge in the paper, with provenance |
 
 ### Series calls (across papers, in `_SERIES\30_API_RUNS\`, prefix `SAPI_`)
 
@@ -100,7 +121,7 @@ Research only (protected in the data, not just hidden in the interface): unpubli
 
 Click any claim and get: explain simply · original question · every premise · trace back to God IS · the math · the Scripture · independent evidence · strongest objection · who disagrees · what if this is false · how our understanding changed · everything that depends on it.
 
-**Rule: never a dead end.** Every claim has a path backward to its foundation, forward to its consequences, sideways to related domains, outward to independent examination. Where support runs out, show the boundary.
+**Rule: never a silent dead end.** Every substantive object exposes its foundations, consequences, relationships and available examination. Where no further support or connection exists (a primitive axiom, an original source, an open question, an unsupported claim), make that boundary visible and say what kind of boundary it is.
 
 ## 7. Reading levels
 
