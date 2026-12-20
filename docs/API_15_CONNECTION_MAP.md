@@ -63,3 +63,19 @@ You are part of the team. "I don't know" is welcome and better than being wrong.
 ## First test
 
 Paper GI.01 God as Root, then the single claim "Grace requires an external source" made fully navigable. Generate the Argument, Dependency, Contradiction and Unanswered Questions views from the same output. If the four views stay consistent when one premise is removed, the architecture works.
+
+## Prior art: build on the Classification Graph (recovered 2026-12-20)
+
+@sig who=claude-opus55 date=2026-12-20 role=edit
+
+`\\192.168.2.50\h_hp\Desktop\KIMI_corpus_report_2026-09-27\AXIOM_ Physics Ax\Theophysics Classification Graph.html` (Oct 25, 2026) already implements most of this by hand for 27 claims, including the first-test claim (node **BC2**, "Grace external to the system"). API_15 output must use its node shape, extended, so that page can render API_15 results directly.
+
+Its node fields, kept as-is: `id`, `t` (title), `tier` (depth 0-5), `part` (system part), `role`, `reg` (register/domain), `lvl`, `w` (warrant), `scope`, `out` (outcome), `canon`, `bin` (how we know it), `deps`, `claim`, `obs` (obstructions), `rcpt` (receipt).
+
+Adopted from it into the ontology:
+- **System part** as its own axis: initial_condition, agent, state, boundary, operator, rule, conservation_law, observable.
+- **Warrant** vocabulary: proved, proved-if-named-premise, admitted, unverified, disputed, tested-and-failed.
+- **Obstructions** ("where it stops working") replace bare dead-end labels: type = missing bridge | type mismatch | definitional conflict | scale mismatch | known countermodel; severity = FATAL | OPEN | RESOLVED.
+- **Receipt** on every node (Lean file, Z3 run, ruling, Scripture witness).
+
+Extensions API_15 adds: typed `edges` (replacing the single `deps`), per-occurrence `role`, forward/dependents view, `order` (truth order 0-4), `layer` (api | framework).
