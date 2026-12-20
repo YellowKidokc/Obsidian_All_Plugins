@@ -1,0 +1,64 @@
+# @sig who=gpt-61 date=2026-12-20 role=author
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Mind map record v1
+type: object
+$defs:
+  text: {type: string, pattern: '\S'}
+  id: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+  date: {type: string, format: date}
+  ref: {type: string, pattern: '^\[\[[A-Za-z0-9][A-Za-z0-9._-]*\]\]$'}
+required: [id, record, layer, status, source, author, date, review_status]
+properties:
+  id: {$ref: '#/$defs/id'}
+  record: {enum: [object, edge]}
+  layer: {enum: [api, framework]}
+  status: {enum: [derived, converged, open, fitted, broke]}
+  source: {$ref: '#/$defs/text'}
+  author: {$ref: '#/$defs/id'}
+  date: {$ref: '#/$defs/date'}
+  review_status: {enum: [pending, approved, rejected]}
+  reviewer: {anyOf: [{$ref: '#/$defs/id'}, {type: 'null'}]}
+  promoted_by: {anyOf: [{$ref: '#/$defs/id'}, {type: 'null'}]}
+  promoted_date: {anyOf: [{$ref: '#/$defs/date'}, {type: 'null'}]}
+  rejection_reason: {$ref: '#/$defs/text'}
+  epistemic_status: {$ref: '#/$defs/text'}
+  support_status: {enum: [untested, assumed, partial, supported, disputed]}
+  run_id: {$ref: '#/$defs/id'}
+  visibility: {enum: [research, public]}
+  evidence_origin: {$ref: '#/$defs/id'}
+oneOf:
+  - properties:
+      record: {const: object}
+      class: {enum: [Foundational, Language, Reasoning, Architecture, Mathematics, Scripture, Evidence, Academic, Apologetics, Worldviews, Personal, Media, Historical, Review]}
+      kind: {$ref: '#/$defs/text'}
+      title: {$ref: '#/$defs/text'}
+      order: {type: integer, minimum: 0, maximum: 4}
+      plain: {$ref: '#/$defs/text'}
+    required: [class, title, order, plain]
+  - properties:
+      record: {const: edge}
+      from: {$ref: '#/$defs/ref'}
+      to: {$ref: '#/$defs/ref'}
+      type: {enum: [defines, depends_on, derived_from, supports, contradicts, qualifies, illustrates, presupposes, corresponds_to, independently_confirms, predicts, fulfills, cites, challenges, replaces, revises, belongs_to]}
+      justification: {$ref: '#/$defs/text'}
+      operation: {enum: [derivation, investigation, convergence, inversion, uniqueness]}
+      crossing: {type: string, pattern: '^[0-4] -> [0-4]$'}
+    required: [from, to, type, justification, operation, reviewer]
+allOf:
+  - if: {properties: {layer: {const: framework}}}
+    then:
+      required: [promoted_by, promoted_date, reviewer]
+      properties:
+        review_status: {const: approved}
+        promoted_by: {$ref: '#/$defs/id'}
+        promoted_date: {$ref: '#/$defs/date'}
+        reviewer: {$ref: '#/$defs/id'}
+    else:
+      properties:
+        visibility: {const: research}
+        review_status: {enum: [pending, rejected]}
+        promoted_by: {type: 'null'}
+        promoted_date: {type: 'null'}
+  - if: {properties: {review_status: {const: rejected}}}
+    then: {required: [rejection_reason, reviewer], properties: {reviewer: {$ref: '#/$defs/id'}}}
+unevaluatedProperties: false
