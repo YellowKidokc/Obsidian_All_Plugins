@@ -32,6 +32,10 @@ VOCAB = {
    "factual": "", "formal": "", "interpretive": "", "bridge": "a math-to-theology carry", "grounding": "the root itself"}},
  "verdict": {"desc": "Bounded outcome of a clash", "values": {
    "unified": "", "locally_revised": "", "bridge_failed": "", "undecided": ""}},
+ "ruling_decision": {"desc": "David's ruling in RULINGS.jsonl (human-owned, append-only)", "values": {
+   "ACCEPT": "stands as written", "REVISE": "change wording/scope", "REJECT": "remove; keep record", "SPLIT": "becomes two claims", "HOLD": "undecided; dependents stay frozen"}},
+ "freshness": {"desc": "Is an output still valid for the current inputs", "values": {
+   "CURRENT": "source hash + upstream runs + rulings all match", "STALE": "an input or ruling changed; rerun before approved output"}},
  "obstruction": {"desc": "Why a link fails", "values": {
    "missing_bridge": "", "type_mismatch": "", "definitional_conflict": "", "scale_mismatch": "", "known_countermodel": ""}},
  "obstruction_severity": {"desc": "", "values": {"FATAL": "", "OPEN": "", "RESOLVED": ""}},

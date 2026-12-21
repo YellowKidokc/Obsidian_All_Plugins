@@ -149,6 +149,25 @@ Bounded outcome of a clash
 | `bridge_failed` |  |
 | `undecided` |  |
 
+## `ruling_decision`
+David's ruling in RULINGS.jsonl (human-owned, append-only)
+
+| value | meaning |
+|---|---|
+| `ACCEPT` | stands as written |
+| `REVISE` | change wording/scope |
+| `REJECT` | remove; keep record |
+| `SPLIT` | becomes two claims |
+| `HOLD` | undecided; dependents stay frozen |
+
+## `freshness`
+Is an output still valid for the current inputs
+
+| value | meaning |
+|---|---|
+| `CURRENT` | source hash + upstream runs + rulings all match |
+| `STALE` | an input or ruling changed; rerun before approved output |
+
 ## `obstruction`
 Why a link fails
 

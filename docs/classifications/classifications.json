@@ -134,6 +134,23 @@
       "undecided": ""
     }
   },
+  "ruling_decision": {
+    "desc": "David's ruling in RULINGS.jsonl (human-owned, append-only)",
+    "values": {
+      "ACCEPT": "stands as written",
+      "REVISE": "change wording/scope",
+      "REJECT": "remove; keep record",
+      "SPLIT": "becomes two claims",
+      "HOLD": "undecided; dependents stay frozen"
+    }
+  },
+  "freshness": {
+    "desc": "Is an output still valid for the current inputs",
+    "values": {
+      "CURRENT": "source hash + upstream runs + rulings all match",
+      "STALE": "an input or ruling changed; rerun before approved output"
+    }
+  },
   "obstruction": {
     "desc": "Why a link fails",
     "values": {
