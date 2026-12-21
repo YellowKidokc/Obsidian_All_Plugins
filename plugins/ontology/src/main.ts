@@ -552,7 +552,14 @@ export default class OntologyPlugin extends Plugin {
         if(!await adapter.exists(prevPath))break;
         const prev=await this.readRecord(prevPath);
         if(prev.tags || !prev.calls?.length || prev.path!==path || prev.sourceHash!==await digest(cleanSource(raw)))break;
+        const last=prev.calls.at(-1);
         resume=prev.calls.slice(0,-1);
+        if(last.stage?.startsWith('Warrant and classification ')){
+          try {
+            const parsed=JSON.parse(last.answer.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
+            if(Array.isArray(parsed.objects)&&Array.isArray(parsed.edges))resume.push(last);
+          }catch{ /* Truncated JSON must be regenerated. */ }
+        }
         key=await digest(JSON.stringify([key,attempt?'resume':'literal-spans-1']));
       }
       const folder=root+'/'+key.slice(0,2), location=folder+'/'+key+'.md';
@@ -603,7 +610,7 @@ export default class OntologyPlugin extends Plugin {
       });
       await this.conceptRegistry.save();
       await preview(result);
-      if(quiet)return "completed";
+      if(quiet)return result.held.length?`completed · ${result.held.length} proposals held for review`:"completed";
     } catch(e){if(quiet)throw e;new Notice(this.errorMessage(e),10000);}
     finally {notice.hide();this.running=false;}
   }

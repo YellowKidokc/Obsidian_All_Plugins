@@ -42,6 +42,49 @@ def parse(raw):
         if len(rows)!=block[0].count('%%tag::'):raise ValueError('Incomplete tag')
     return rows
 
+def quote_check(quote,body):
+    if not isinstance(quote,str) or not quote.strip():return 'No quote'
+    if quote in body:return 'Literal'
+    clean=' '.join(body.split())
+    q=' '.join(quote.split())
+    if q in clean:return 'Whitespace differs'
+    parts=[s.strip() for s in re.split(r'\.{3}|…',q) if s.strip()]
+    if len(parts)>1:
+        start=0
+        for part in parts:
+            i=clean.find(part,start)
+            if i<0:break
+            start=i+len(part)
+        else:return 'Separate excerpts'
+    return 'Unmatched'
+
+def map_review(graph,body,folder,root):
+    titles={n['id']:n.get('t') or n['id'] for n in graph.get('nodes',[])}
+    rows=defaultdict(list)
+    for e in graph.get('edges',[]):
+        status=quote_check(e.get('quote'),body)
+        rows[status].append('- **'+plain(titles.get(e['from'],e['from']))+'** → '+
+            plain(e.get('type','').replace('_',' '))+' → **'+plain(titles.get(e['to'],e['to']))+'**\n'
+            '  - '+plain(e.get('why'))+'\n  - Model text — '+plain(e.get('quote')))
+    total=sum(map(len,rows.values()))
+    result=['### Connection map · evidence check','',
+        f"{len(titles)} objects · {total} proposed links · {total-len(rows['Literal'])} links need a quotation check.",
+        'A literal match only verifies the wording. It does not establish the argument. Review separate excerpts in their original context.','']
+    if (folder/'CLASSIFICATION_GRAPH.html').is_file():
+        result.extend(['[['+(folder/'CLASSIFICATION_GRAPH.html').relative_to(root).as_posix()+'|Open the interactive HTML map]]',''])
+    occ=folder/'occurrences.json'
+    if occ.is_file() and not occ.is_symlink():
+        items=load(occ)
+        pending=[i for i in items if quote_check(i.get('quote'),body)!='Literal']
+        result.append(f'{len(pending)} of {len(items)} recorded occurrences need a quotation check.')
+        for i in pending:
+            result.append('- '+plain(i.get('paragraph_id'))+' · '+plain(i.get('object_id'))+' · '+plain(i.get('quote')))
+        result.append('')
+    for status in ['Unmatched','No quote','Separate excerpts','Whitespace differs','Literal']:
+        if rows[status]:
+            result.extend(['#### '+status+' · '+str(len(rows[status])),'',*rows[status],''])
+    return result
+
 def paper_results(root,p,body):
     key=sha(json.dumps({p.relative_to(root).as_posix():body},sort_keys=True))
     found={}
@@ -59,7 +102,8 @@ def paper_results(root,p,body):
         obj=json.loads(value)
         report=obj.get('report') or obj.get('inversion') or ''
         if not isinstance(report,str):report=json.dumps(report,ensure_ascii=False)
-        found[slot]=(output.relative_to(root).as_posix(),report,obj.get('sources',[]))
+        review=map_review(obj,body,receipt.parent,root) if slot.startswith('API_15_') else []
+        found[slot]=(output.relative_to(root).as_posix(),report,obj.get('sources',[]),review)
     return found
 
 def build(root,name):
@@ -84,6 +128,7 @@ def build(root,name):
             continue
         if code or not line.strip() or re.match(r'^\s*(?:#|\||>|!|\[\^|\$\$|%%|<)',line):continue
         searchable.append((i,line))
+    searchable_line=dict(searchable)
     notes=defaultdict(list)
     refs=Counter()
     for no,row in enumerate(tags,1):
@@ -98,8 +143,11 @@ def build(root,name):
         if len(hits)==1:notes[hits[0]].append(ref)
         grouped[kind].append('- '+plain(label)+ref+('' if len(hits)==1 else ' · index only'))
         explanation=TYPES.get(kind,'A classification proposed for this passage.')
+        if len(hits)==1:explanation+=' The matched line reads “'+plain(searchable_line[hits[0]][:480])+'”.'
         if parent and parent!='null':
             explanation+=' This belongs under “'+plain(labels.get(parent,parent))+'”.'
+        children=[child['label'] for child in tags if child['parent']==row['uid']]
+        if children:explanation+=' Related entries include '+', '.join('“'+plain(child)+'”' for child in children[:4])+'.'
         if topics:explanation+=' Topics include '+plain(', '.join(topics.split(',')))+'.'
         footnotes.append(ref+': **'+plain(kind)+'** · '+plain(label)+' — '+explanation+' ID `'+plain(row['uid'])+'`.')
         refs[kind]+=1
@@ -115,15 +163,29 @@ def build(root,name):
         out.extend(['### '+plain(kind)+' · '+str(refs[kind]),'',*items,''])
     out.extend(['## Paper reports',''])
     if not reports:out.append('No completed results matched this edition.')
-    for slot,(path,report,sources) in sorted(reports.items()):
+    for slot,(path,report,sources,review) in sorted(reports.items()):
         title=slot.replace('_',' ')
         out.extend(['### '+title,'','[['+path+'|Open full report]] · '+str(len(sources))+' source entries',''])
+        out.extend(review)
         if report:
             out.extend(['> [!abstract]- Read '+title,'> '+fence(report).replace('\n','\n> '),''])
     out.extend(['## Ontology',''])
     if '<!--ontology:v1 ' in raw or '%%--- ONTOLOGY TAGS ---%%' in raw:
         from ontology import read
         objects=read(p)['tags']
+        pointer=re.search(r'"record"\s*:\s*"(Ontology Records/[a-f0-9]{2}/[a-f0-9]{64}\.md)"',raw)
+        if pointer:
+            record=safe(root,pointer[1])
+            decisions=json.loads('\n'.join(record.read_text(encoding='utf8').splitlines()[1:-1]))
+            held=decisions.get('held',[])
+            out.extend(['[['+pointer[1]+'|Open the original model responses]]',''])
+            if held:
+                out.extend(['### Needs a reader','',f'{len(held)} proposals were held outside the attached graph.',''])
+                for item in held:
+                    candidate=item.get('item') or {}
+                    brief=(candidate.get('label') or candidate.get('from') or candidate.get('reason')) if isinstance(candidate,dict) else ''
+                    out.append('- '+plain(item['stage'])+' · '+plain(item['reason'])+' · '+plain(brief))
+                out.append('')
         titles={t['uuid']:t['label'] for t in objects}
         for t in objects:
             m=t.get('metadata',{})
@@ -139,7 +201,7 @@ def build(root,name):
     if tags:
         block='%%--- SEMANTIC TAGS ---%%\n'+'\n'.join(r['raw'] for r in tags)+'\n%%--- END SEMANTIC TAGS ---%%'
         out.extend([fence(block+'\n\n'+'\n'.join(footnotes)),'','## Footnotes','',*footnotes])
-    text='\n'.join(out)+'\n'
+    text=('\n'.join(out)+'\n').replace('\r\n','\n')
     dest=safe(root,p.parent/'02_API'/'Reading Copies')
     dest.mkdir(parents=True,exist_ok=True)
     outpath=dest/(p.stem+' - Annotated.md')
