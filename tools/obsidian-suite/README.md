@@ -15,7 +15,12 @@ The launcher uses missing-only mode for Paper and Series API. Paper API’s own 
 
 ## Annotated paper
 
-Enable **Typed Links** to include an offline annotated copy after the four note tools. To rebuild only the copy, open a paper, open the command palette and choose **Typed Links → Build annotated reading copy offline**. Look in the paper folder under **02_API → Reading Copies**. The copy includes a classification index, current reports, attached Ontology findings and copyable Markdown tags and footnotes. It is private research material. Only unique literal label matches are placed on article lines. If you edit the copy, a later rebuild saves a separate version.
+Enable **Typed Links** to include an offline annotated copy after the four note tools. To rebuild only the copy, open a paper, open the command palette and choose **Typed Links → Build tagged Markdown, private HTML and annotated copy offline**. Look in the paper folder under **02_API → Reading Copies**. The copy includes a classification index, current reports, attached Ontology findings and copyable Markdown tags and footnotes. It is private research material. Only unique literal label matches are placed on article lines. If you edit the copy, a later rebuild saves a separate version.
+
+Open **Tagged.md** in Reading view for clean prose or **Tagged.private.html** in a browser for the local web edition. Run ALL includes these copies when Typed Links is enabled. You can also rebuild them from the original manuscript with the offline command above. Keep the entire Reading Copies folder out of public exports. The embedded proposals are readable by anyone with the file. Publish through the reviewed Framework workflow only.
+
+Each empty `span[data-sem]` precedes a matched word. Multiple references can share one position. A lexical match identifies spelling only, so check the intended sense. Exact quotes must be unique in the paper or their recorded paragraph. Unplaced proposals stay in the index. Source mode exposes the markers. For Python, decode the Markdown comment named `semantic-layer-v1` with base64 then zlib and read JSON, or read the HTML JSON element with the same ID. Look up each span in `anchors`, then each reference by zero-based index in `records`. Start and exclusive end count Unicode characters in the original article after removing front matter and plugin blocks and normalizing newlines to LF. The HTML edition uses CommonMark with tables. Obsidian embeds, raw HTML and external images are left inactive.
+
 
 ## File Actions
 

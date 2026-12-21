@@ -206,7 +206,7 @@ export default class Suite extends Plugin {
       if (!completion) throw Error('Command did not start');
       return completion;
     };
-    this.addCommand({id:'run-on-note', name:this.mode==='refresh'?'Build annotated reading copy offline':'Run on this note and save proposals', callback:runNote});
+    this.addCommand({id:'run-on-note', name:this.mode==='refresh'?'Build tagged Markdown, private HTML and annotated copy offline':'Run on this note and save proposals', callback:runNote});
     if(this.mode==='refresh'){
       registerTraces(this,'typed-links-trace')
       this.registerView('proof-typed-links',leaf=>new Inspector(leaf))
@@ -274,7 +274,7 @@ export default class Suite extends Plugin {
               if(mode==='annotate'){
                 const folder=dir+'/Reading Copies'
                 for(const path of (await adapter.list(folder)).files)
-                  if(path.endsWith('.md')&&path.startsWith(folder+'/'+file.basename+' - Annotated'))await adapter.reconcileInternalFile(path)
+                  if(['Annotated','Tagged'].some(kind=>path.startsWith(folder+'/'+file.basename+' - '+kind)))await adapter.reconcileInternalFile(path)
               }else{
                 for(const path of (await adapter.list(dir)).folders)
                   if(path.startsWith(dir+'/API_')&&!this.app.vault.getAbstractFileByPath(path))await adapter.reconcileInternalFile(path)

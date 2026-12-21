@@ -42,7 +42,7 @@ for pid,title,mode,desc in [
         (engine/'typed-links').mkdir(exist_ok=True)
         for fname in ['check.py','api15_bridge.py','schema.yaml','README.md']:
             shutil.copyfile(repo/'docs/typed-links'/fname,engine/'typed-links'/fname)
-        for f in [reader/'vault.py',here/'local.py',here/'reading_copy.py']:shutil.copyfile(f,engine/f.name)
+        for f in [reader/'vault.py',here/'local.py',here/'reading_copy.py',here/'semantic_layer.py']:shutil.copyfile(f,engine/f.name)
     if mode=='paper':
         for f in ('api15_run.py','render_graph.py','template.html'):shutil.copyfile(repo/'tools/api15'/f,engine/f)
         for f in ('paper.json','PROCESS.md'):shutil.copyfile(here/f,engine/f)

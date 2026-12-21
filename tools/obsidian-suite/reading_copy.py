@@ -85,7 +85,7 @@ def map_review(graph,body,folder,root):
             result.extend(['#### '+status+' · '+str(len(rows[status])),'',*rows[status],''])
     return result
 
-def paper_results(root,p,body):
+def paper_results(root,p,body,papers):
     key=sha(json.dumps({p.relative_to(root).as_posix():body},sort_keys=True))
     found={}
     for receipt in sorted((p.parent/'02_API').glob('API_*__*/receipt.json'),key=lambda r:r.stat().st_mtime):
@@ -103,6 +103,8 @@ def paper_results(root,p,body):
         report=obj.get('report') or obj.get('inversion') or ''
         if not isinstance(report,str):report=json.dumps(report,ensure_ascii=False)
         review=map_review(obj,body,receipt.parent,root) if slot.startswith('API_15_') else []
+        occ=receipt.parent/'occurrences.json'
+        papers[slot]=(obj,load(occ) if slot.startswith('API_15_') and occ.is_file() and not occ.is_symlink() else [])
         found[slot]=(output.relative_to(root).as_posix(),report,obj.get('sources',[]),review)
     return found
 
@@ -111,7 +113,9 @@ def build(root,name):
     raw=p.read_bytes().decode('utf-8-sig')
     body=manuscript(p)
     tags=parse(raw)
-    reports=paper_results(root,p,body)
+    objects=[]
+    papers={}
+    reports=paper_results(root,p,body,papers)
     labels={r['uid']:r['label'] for r in tags}
     grouped=defaultdict(list)
     footnotes=[]
@@ -206,21 +210,29 @@ def build(root,name):
     dest.mkdir(parents=True,exist_ok=True)
     outpath=dest/(p.stem+' - Annotated.md')
     if raw!=p.read_bytes().decode('utf-8-sig'):raise ValueError('Source changed. Rebuild the copy.')
+    from semantic_layer import edition
+    tagged,page,anchors,labels=edition(article.replace('\r\n','\n'),p.stem,tags,objects,papers)
+    write_copy(dest/(p.stem+' - Tagged.md'),tagged)
+    write_copy(dest/(p.stem+' - Tagged.private.html'),page)
+    outpath=write_copy(outpath,text)
+    print(f'{anchors} anchors, {labels} labels, {len(tags)} tags, {count} direct matches, {len(reports)} reports · {outpath.relative_to(root)}',flush=True)
+    return outpath
+
+def write_copy(outpath,text):
     def sealed(content):
         return '<!-- reading-copy '+sha(content)+' -->\n'+content
     if outpath.is_symlink():raise ValueError('Linked destination')
     if outpath.exists():
         prior=outpath.read_text(encoding='utf8')
         if prior!=sealed(prior.partition('\n')[2]):
-            outpath=dest/(p.stem+' - Annotated '+sha(text)[:12]+'.md')
+            outpath=outpath.with_name(outpath.stem+' '+sha(text)[:12]+outpath.suffix)
     if outpath.is_symlink():raise ValueError('Linked destination')
     if outpath.exists() and outpath.read_text(encoding='utf8')!=sealed(text):
         prior=outpath.read_text(encoding='utf8')
         if prior!=sealed(prior.partition('\n')[2]):raise ValueError('Edited copy preserved')
-        temp=outpath.with_suffix('.md.tmp')
+        temp=outpath.with_suffix(outpath.suffix+'.tmp')
         with temp.open('x',encoding='utf8',newline='\n') as handle:handle.write(sealed(text))
         temp.replace(outpath)
     elif not outpath.exists():
         with outpath.open('x',encoding='utf8',newline='\n') as handle:handle.write(sealed(text))
-    print(f'{len(tags)} tags, {count} direct matches, {len(reports)} reports · {outpath.relative_to(root)}',flush=True)
     return outpath

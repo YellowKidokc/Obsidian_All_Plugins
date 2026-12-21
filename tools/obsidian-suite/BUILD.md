@@ -7,9 +7,10 @@ Base repository YellowKidokc/Obsidian_All_Plugins at docs/mind-map-ontology (cfd
 (cd plugins/semantic-ai && npm ci --ignore-scripts)
 (cd plugins/semantic-series-workspace && node build.mjs)
 (cd plugins/ontology && npm ci --ignore-scripts && npm run build)
-python -m pip install --no-compile --target /tmp/portable-obsidian-libs jsonschema==4.17.3 PyYAML==6.0.5 attrs==26.1.0 pyrsistent==0.20.0
+python -m pip install --no-compile --target /tmp/portable-obsidian-libs jsonschema==4.17.3 PyYAML==6.0.5 attrs==26.1.0 pyrsistent==0.20.0 markdown-it-py==3.0.0 mdurl==0.1.2
 python tools/obsidian-suite/build.py /tmp/Obsidian-Suite /tmp/portable-obsidian-libs
 python -B tools/obsidian-suite/test_suite.py /tmp/Obsidian-Suite
+python -I -S -B tools/obsidian-suite/test_layer.py /tmp/Obsidian-Suite
 python -B tools/file-actions/test_actions.py
 node tools/obsidian-suite/test_plugins.cjs /tmp/Obsidian-Suite
 node tools/obsidian-suite/test_launcher.cjs /tmp/Obsidian-Suite
