@@ -71,6 +71,7 @@ if errorlevel 1 (
 '''
     (dest/(label+'.bat')).write_bytes(bat.replace('\n','\r\n').encode())
 shutil.copytree(here/'Guides',dest/'Guides',dirs_exist_ok=True)
+shutil.copyfile(repo/'plugins/semantic-ai-launcher/README.md',dest/'Guides/Semantic AI.md')
 shutil.copyfile(repo/'docs/api_suite/specs/API16_AND_SAPI08_SPEC.md',dest/'Guides'/'API methods.md')
 shutil.copyfile(repo/'docs/MIND_MAP_ONTOLOGY.md',dest/'Guides'/'Ontology.md')
 

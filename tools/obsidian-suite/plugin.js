@@ -206,6 +206,31 @@ export default class Suite extends Plugin {
         else new Notice('Refresh traces first.')
       })
     }else{
+      // The file is bound only during synchronous Obsidian dispatch. The promise
+      // stays with the caller. No plugin instance, workspace event or global queue.
+      let pending;
+      const runNote = () => {
+        if (pending) { pending(); return; }
+        const file = this.app.workspace.getActiveFile();
+        if (file?.extension === 'md') {
+          void Promise.resolve(this.run(this.mode,"missing",file,true)).then(state => new Notice(String(state || 'Completed')),
+            error => new Notice(String(error)));
+        } else new Notice('Open a Markdown note first.');
+      };
+      runNote.forFile = (target, dispatch) => {
+        if (pending) throw Error('Command already dispatching');
+        let completion;
+        pending = () => {
+          const file = target;
+          pending = undefined;
+          completion = Promise.resolve(this.run(this.mode,"missing",file,true));
+        };
+        try { dispatch(); }
+        finally { pending = undefined; }
+        if (!completion) throw Error('Command did not start');
+        return completion;
+      };
+      this.addCommand({id:'run-on-note', name:'Run on this note and save proposals', callback:runNote});
       if(this.mode==='series')cmd('search-matrix','Search word matrix offline',()=>new MatrixSearch(this.app,active(),this.cfg.seriesRoot).open())
       const go=slot=>this.run(this.mode,slot,active())
       this.addRibbonIcon(this.mode==='paper'?'file-stack':'library-big',this.manifest.name+' • Run all via DeepSeek',()=>go('all'))
@@ -216,13 +241,13 @@ export default class Suite extends Plugin {
     cmd('cancel','Stop current job',()=>{if(this.worker&&!this.local)this.worker.kill()})
   }
   onunload(){if(this.worker&&!this.local)this.worker.kill()}
-  async run(mode,slot,file){
-    if(this.busy){new Notice('A job is already running.');return}
+  async run(mode,slot,file,quiet=false){
+    if(this.busy){if(quiet)throw Error('Job already running');new Notice('A job is already running.');return}
     const root=this.app.vault.adapter.getBasePath()
     const local=['refresh','publish'].includes(mode)
-    if(!local&&file?.extension!=='md'){new Notice('Open the manuscript first.');return}
+    if(!local&&file?.extension!=='md'){if(quiet)throw Error('Invalid paper');new Notice('Open the manuscript first.');return}
     this.busy=true;this.local=local
-    const note=new Notice(this.manifest.name+' • Starting '+mode,0)
+    const note=quiet?{hide(){},setMessage(){}}:new Notice(this.manifest.name+' • Starting '+mode,0)
     const cfg=local?{root,mode}:{...this.cfg,root,mode,slot,file:file.path}
     try{
       const interpreter=this.cfg.python?[this.cfg.python]:process.platform==='win32'?['py','python']:['python3','python']
@@ -241,6 +266,7 @@ export default class Suite extends Plugin {
             child.on('close',code=>code===0?resolve(last):reject(Error(err||'Stopped')))
             child.stdin.end(JSON.stringify(cfg))
           })
+          if(quiet)return /^0 slots completed/.test(msg)?'already current':'completed'
           new Notice(msg,10000)
           if(mode==='refresh')for(const leaf of this.app.workspace.getLeavesOfType('proof-typed-links')){
             if(leaf.view.inspecting)await leaf.view.inspect(leaf.view.file)
@@ -249,7 +275,7 @@ export default class Suite extends Plugin {
         }catch(e){if(e.code!=='ENOENT')throw e}
       }
       throw Error('Install Python 3.10+ or select its executable in settings.')
-    }catch(e){new Notice(String(e),14000)}
+    }catch(e){if(quiet)throw e;new Notice(String(e),14000)}
     finally{note.hide();this.busy=false;this.worker=null}
   }
 }

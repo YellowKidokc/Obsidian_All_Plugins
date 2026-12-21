@@ -4,7 +4,7 @@ def main():
     w=window('Obsidian Suite')
     w.geometry('920x735');w.minsize(790,680)
     family='Segoe UI' if os.name=='nt' else 'DejaVu Sans'
-    tk.Label(w,text='LOCAL WORKSPACE     /     12 PLUGINS',font=(family,9,'bold'),bg=BG,fg=ACCENT).pack(anchor='w',pady=(0,19))
+    tk.Label(w,text='LOCAL WORKSPACE     /     13 PLUGINS',font=(family,9,'bold'),bg=BG,fg=ACCENT).pack(anchor='w',pady=(0,19))
     def launch(key):
         if key=='files':
             path=HOME.parent/'tools/file-actions/shell.py'

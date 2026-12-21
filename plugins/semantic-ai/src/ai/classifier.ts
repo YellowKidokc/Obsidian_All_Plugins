@@ -4,8 +4,8 @@
  */
 
 import { requestUrl } from 'obsidian';
-import { activeProvider as resolveProvider } from '../../../semantic-shared/providers';
-import { ProviderTransport } from '../../../semantic-shared/transport';
+import { activeProvider as resolveProvider } from '../providers/providers';
+import { ProviderTransport } from '../providers/transport';
 
 import {
   SemanticTag,

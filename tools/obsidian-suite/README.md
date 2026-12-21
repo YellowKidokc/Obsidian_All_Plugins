@@ -3,9 +3,15 @@
 Windows desktop · Python 3.10+ with Tk (standard python.org installer, including the Python launcher) · an existing Obsidian vault. No Node, pip or Git setup is needed for the packaged ZIP. Note Definitions requires Obsidian 1.13.6 or later.
 
 1. Extract the whole folder to a short local path, for example `C:\ObsidianSuite`. Keep the tools outside the vault. Close Obsidian.
-2. Double-click **START.bat** → **Set up**. Choose the vault folder containing `.obsidian`. Check the proposal before approving. The installer copies all 12 plugins, saves replaced files under `.obsidian/suite-backups`, and preserves plugin settings and the existing enabled list. It will not create a vault.
-3. Reopen Obsidian → Settings → Community plugins. Enable **Paper API**, **Series API**, **Typed Links**, **Ontology** and **Concept Maps** as needed. Keep the other seven optional until needed. No models or vault scans are scheduled by the three new plugins at startup.
+2. Double-click **START.bat** → **Set up**. Choose the vault folder containing `.obsidian`. Check the proposal before approving. The installer copies all 13 plugins, saves replaced files under `.obsidian/suite-backups`, and preserves plugin settings and the existing enabled list. It will not create a vault.
+3. Reopen Obsidian → Settings → Community plugins. Enable **Semantic AI**, **Paper API**, **Ontology**, **Concept Maps** and **Semantic AI — Series Workspace**. Add **Series API** and **Typed Links** as needed. The launcher does no startup scanning or model calls.
 4. Set the Windows user environment variable `DEEPSEEK_API_KEY` and restart Obsidian, or enter a key in the two API settings. Keys entered in settings are local plaintext. Keep those files out of sync and source control. Set the model ID if your account uses a different name from `deepseek-chat`.
+
+## One right-click menu
+
+Check the provider settings in each AI tool. Right-click a paper in the file explorer or inside the editor and choose **Semantic AI → Run ALL**, or search for **Semantic AI** in the command palette. The tools save proposals in sequence, reuse verified results when possible, and report failures and skips together. Grey items need an updated, enabled plugin. Right-click a folder to review the note count and token estimate before starting. Click the running status at the bottom to stop after the current tool. Series Workspace saves a local review draft. For eight additional DeepSeek tasks across the whole series, enable **Series API** and turn on **Include Series API after Run ALL** in **Semantic AI** settings.
+
+The launcher uses missing-only mode for Paper and Series API. Paper API’s own Run all command still requests a full rerun. Ontology checks its saved record. Concept Maps looks for a matching receipt in its own tag block. A note with only older tags may need one fresh classification. Folder runs include subfolders and exclude generated 02_API, _SERIES, Ontology Records and Framework directories.
 
 ## File Actions
 

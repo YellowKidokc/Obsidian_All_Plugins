@@ -29,7 +29,7 @@ import { SemanticAISettingTab } from './settings';
 import { PromptManager } from './ai/prompt-manager';
 import { AIClassifier, BatchClassifier } from './ai/classifier';
 import {
-  writeTags,
+  writeTags, extractTagBlock, removeTagBlock, parseTags, createTagBlock, formatTag,
   readTags,
   setConceptRegistry
 } from './tagging/tag-writer';
@@ -108,7 +108,31 @@ export default class SemanticAIPlugin extends Plugin {
     });
 
     this.registerCommands();
-    this.registerContextMenu();
+    // The file is bound only during synchronous Obsidian dispatch. The promise
+    // stays with the caller. No plugin instance, workspace event or global queue.
+    let pending: (() => void) | undefined;
+    const runNote = () => {
+      if (pending) { pending(); return; }
+      const file = this.app.workspace.getActiveFile();
+      if (file?.extension === 'md') {
+        void Promise.resolve(this.classifyForNote(file)).then(state => new Notice(String(state || 'Completed')),
+          error => new Notice(String(error)));
+      } else new Notice('Open a Markdown note first.');
+    };
+    runNote.forFile = (target: TFile, dispatch: () => unknown) => {
+      if (pending) throw Error('Command already dispatching');
+      let completion: Promise<unknown> | undefined;
+      pending = () => {
+        const file = target;
+        pending = undefined;
+        completion = Promise.resolve(this.classifyForNote(file));
+      };
+      try { dispatch(); }
+      finally { pending = undefined; }
+      if (!completion) throw Error('Command did not start');
+      return completion;
+    };
+    this.addCommand({id:'run-on-note', name:'Run on this note and save proposals', callback:runNote});
   }
 
   async onunload(): Promise<void> {
@@ -381,89 +405,6 @@ export default class SemanticAIPlugin extends Plugin {
   /* Menus                                                                  */
   /* ---------------------------------------------------------------------- */
 
-  private registerContextMenu(): void {
-    this.registerEvent(
-      this.app.workspace.on('file-menu', (menu: Menu, file) => {
-        if (file instanceof TFile && file.extension === 'md') {
-          menu.addSeparator();
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Classify note')
-              .setIcon('brain')
-              .onClick(async () => {
-                await this.runClassifier(file);
-              });
-          });
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Classify, choosing categories')
-              .setIcon('tag')
-              .onClick(async () => {
-                await this.runClassifierWithSelection(file);
-              });
-          });
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Open semantic map')
-              .setIcon('git-branch')
-              .onClick(async () => {
-                await this.openSemanticMap(file);
-              });
-          });
-        }
-
-        if (file instanceof TFolder) {
-          menu.addSeparator();
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Classify every note in this folder')
-              .setIcon('brain')
-              .onClick(async () => {
-                await this.batchClassifyFolder(file);
-              });
-          });
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Index this folder')
-              .setIcon('search')
-              .onClick(async () => {
-                await this.indexFolder(file);
-              });
-          });
-        }
-      })
-    );
-
-    this.registerEvent(
-      this.app.workspace.on('editor-menu', (menu: Menu, _editor: Editor, view: MarkdownView) => {
-        menu.addSeparator();
-
-        menu.addItem((item) => {
-          item
-            .setTitle('Classify note')
-            .setIcon('brain')
-            .onClick(async () => {
-              await this.runClassifier(view.file);
-            });
-        });
-
-        menu.addItem((item) => {
-          item
-            .setTitle('Open semantic map')
-            .setIcon('git-branch')
-            .onClick(async () => {
-              await this.openSemanticMap(view.file);
-            });
-        });
-      })
-    );
-  }
-
   private showSemanticMenu(evt: MouseEvent): void {
     const menu = new Menu();
 
@@ -530,6 +471,57 @@ export default class SemanticAIPlugin extends Plugin {
   /* Classification                                                         */
   /* ---------------------------------------------------------------------- */
 
+  private manuscript(raw:string):string {
+    const text=removeTagBlock(raw)
+      .replace(/(?:\r?\n){0,2}<!--ontology:v1 [\s\S]*? :ontology-->/g,'')
+      .replace(/(?:\r?\n){0,2}%%--- ONTOLOGY TAGS ---%%[\s\S]*?%%--- END ONTOLOGY TAGS ---%%/g,'');
+    if (!text.trim() || /<!--ontology:v1 |%%--- (?:END )?(?:ONTOLOGY|SEMANTIC) TAGS ---%%/.test(text))
+      throw Error('Empty manuscript or ambiguous metadata');
+    return text;
+  }
+
+  private classifyingNote = false;
+
+  private async classifyForNote(file: TFile): Promise<string> {
+    if (this.classifyingNote) throw Error('A classification is running');
+    this.classifyingNote = true;
+    try {
+      const path = file.path;
+      const raw = await this.app.vault.read(file);
+      const prior = extractTagBlock(raw);
+      const body = removeTagBlock(raw);
+      const source = this.manuscript(raw);
+      const signature = async (block: string) => {
+        const config = JSON.stringify(this.settings, (key,value) => /key|token|secret|password/i.test(key) ? undefined : value);
+        const bytes = new TextEncoder().encode(JSON.stringify([this.manifest.version,path,source,config,block]));
+        return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+      };
+      const marker = /\n%%concept-map-receipt:([a-f0-9]{64})%%/;
+      const found = prior?.match(marker);
+      if (prior && found && await signature(prior.replace(marker,'')) === found[1]) return 'already current';
+      const validation = this.classifier.validateConfiguration();
+      if (!validation.valid) throw Error(validation.error);
+      const result = await this.classifier.classify(source,enabledCategoryIds(this.settings),path);
+      if (!result.tags.length) return 'no matches';
+      // Keep legacy lines byte-for-byte, including tags that predate the parser.
+      const known = new Set(parseTags(prior || '').map(row=>row.tag.uuid));
+      const additions = result.tags.filter(tag=>!known.has(tag.uuid));
+      const block = prior ? prior.replace(marker,'').replace('%%--- END SEMANTIC TAGS ---%%',
+        ()=>additions.map(tag=>formatTag(tag)+'\n').join('')+'%%--- END SEMANTIC TAGS ---%%')
+        : createTagBlock(result.tags).slice(2);
+      if (/<!--ontology:v1 | :ontology-->/.test(block) || block.split('SEMANTIC TAGS ---%%').length !== 3)
+        throw Error('Invalid delimiter inside a classification');
+      const hash = await signature(block);
+      const stamped = block.replace('\n%%--- END SEMANTIC TAGS', '\n%%concept-map-receipt:'+hash+'%%\n%%--- END SEMANTIC TAGS');
+      await this.app.vault.process(file,content=>{
+        if (file.path!==path || content!==raw) throw Error('Note changed. Run again.');
+        return body+'\n\n'+stamped;
+      });
+      if (this.conceptRegistry.isDirty()) await this.conceptRegistry.save();
+      return 'completed';
+    } finally { this.classifyingNote=false; }
+  }
+
   async runClassifier(file: TFile | null): Promise<void> {
     await this.runClassifierWithTypes(file, enabledCategoryIds(this.settings));
   }
@@ -565,7 +557,7 @@ export default class SemanticAIPlugin extends Plugin {
     const notice = new Notice('Classifying…', 0);
 
     try {
-      const content = await this.app.vault.cachedRead(file);
+      const content = this.manuscript(await this.app.vault.cachedRead(file));
       const result = await this.classifier.classify(content, types, file.path);
       notice.hide();
 
@@ -596,7 +588,7 @@ export default class SemanticAIPlugin extends Plugin {
     const notice = new Notice('Classifying…', 0);
 
     try {
-      const content = await this.app.vault.cachedRead(file);
+      const content = this.manuscript(await this.app.vault.cachedRead(file));
       const result = await this.classifier.classifySingleType(content, type, file.path);
       notice.hide();
 
@@ -621,7 +613,7 @@ export default class SemanticAIPlugin extends Plugin {
     const notice = new Notice(`Running "${keyword}"…`, 0);
 
     try {
-      const content = await this.app.vault.cachedRead(file);
+      const content = this.manuscript(await this.app.vault.cachedRead(file));
       const result = await this.classifier.classifyCustom(content, keyword, file.path);
       notice.hide();
 
@@ -760,7 +752,7 @@ export default class SemanticAIPlugin extends Plugin {
     const fileContents = await Promise.all(
       files.map(async f => ({
         path: f.path,
-        content: await this.app.vault.cachedRead(f)
+        content: this.manuscript(await this.app.vault.cachedRead(f))
       }))
     );
 

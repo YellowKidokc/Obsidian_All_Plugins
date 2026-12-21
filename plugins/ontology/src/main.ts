@@ -59,7 +59,7 @@ import {
 } from './ui/index-modal';
 
 import { runPaper, digest } from './workflow';
-import { END as TAG_BLOCK_END, cleanSource, removeTagBlock, resolveTags } from './tagging/tag-writer';
+import { END as TAG_BLOCK_END, cleanSource, removeTagBlock, resolveTags, parseTags } from './tagging/tag-writer';
 
 export default class OntologyPlugin extends Plugin {
   settings: OntologySettings;
@@ -112,7 +112,31 @@ export default class OntologyPlugin extends Plugin {
     this.addRibbonIcon('workflow', 'Ontology • Classify whole paper', () => void this.runWhole(this.app.workspace.getActiveFile()));
     this.registerCommands();
     registerTraces(this);
-    this.registerContextMenu();
+    // The file is bound only during synchronous Obsidian dispatch. The promise
+    // stays with the caller. No plugin instance, workspace event or global queue.
+    let pending: (() => void) | undefined;
+    const runNote = () => {
+      if (pending) { pending(); return; }
+      const file = this.app.workspace.getActiveFile();
+      if (file?.extension === 'md') {
+        void Promise.resolve(this.runWhole(file,true)).then(state => new Notice(String(state || 'Completed')),
+          error => new Notice(String(error)));
+      } else new Notice('Open a Markdown note first.');
+    };
+    runNote.forFile = (target: TFile, dispatch: () => unknown) => {
+      if (pending) throw Error('Command already dispatching');
+      let completion: Promise<unknown> | undefined;
+      pending = () => {
+        const file = target;
+        pending = undefined;
+        completion = Promise.resolve(this.runWhole(file,true));
+      };
+      try { dispatch(); }
+      finally { pending = undefined; }
+      if (!completion) throw Error('Command did not start');
+      return completion;
+    };
+    this.addCommand({id:'run-on-note', name:'Run on this note and save proposals', callback:runNote});
   }
 
   private registryReady?: Promise<void>;
@@ -408,89 +432,6 @@ export default class OntologyPlugin extends Plugin {
   /* Menus                                                                  */
   /* ---------------------------------------------------------------------- */
 
-  private registerContextMenu(): void {
-    this.registerEvent(
-      this.app.workspace.on('file-menu', (menu: Menu, file) => {
-        if (file instanceof TFile && file.extension === 'md') {
-          menu.addSeparator();
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Ontology • Quick tags')
-              .setIcon('brain')
-              .onClick(async () => {
-                await this.runClassifier(file);
-              });
-          });
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Classify, choosing categories')
-              .setIcon('tag')
-              .onClick(async () => {
-                await this.runClassifierWithSelection(file);
-              });
-          });
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Open Ontology map')
-              .setIcon('git-branch')
-              .onClick(async () => {
-                await this.openSemanticMap(file);
-              });
-          });
-        }
-
-        if (file instanceof TFolder) {
-          menu.addSeparator();
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Classify every note in this folder')
-              .setIcon('brain')
-              .onClick(async () => {
-                await this.batchClassifyFolder(file);
-              });
-          });
-
-          menu.addItem((item) => {
-            item
-              .setTitle('Index this folder')
-              .setIcon('search')
-              .onClick(async () => {
-                await this.indexFolder(file);
-              });
-          });
-        }
-      })
-    );
-
-    this.registerEvent(
-      this.app.workspace.on('editor-menu', (menu: Menu, _editor: Editor, view: MarkdownView) => {
-        menu.addSeparator();
-
-        menu.addItem((item) => {
-          item
-            .setTitle('Ontology • Quick tags')
-            .setIcon('brain')
-            .onClick(async () => {
-              await this.runClassifier(view.file);
-            });
-        });
-
-        menu.addItem((item) => {
-          item
-            .setTitle('Open Ontology map')
-            .setIcon('git-branch')
-            .onClick(async () => {
-              await this.openSemanticMap(view.file);
-            });
-        });
-      })
-    );
-  }
-
   private showSemanticMenu(evt: MouseEvent): void {
     const menu = new Menu();
 
@@ -578,12 +519,12 @@ export default class OntologyPlugin extends Plugin {
     return JSON.parse(data.slice(data.indexOf('\n')+1,data.lastIndexOf('\n')));
   }
 
-  async runWhole(file: TFile | null): Promise<void> {
-    if (!file || file.path.startsWith('Ontology Records/') || file.extension !== 'md') { new Notice('Open a Markdown paper first.'); return; }
-    if (this.running || this.stopped) { new Notice('A paper is already running.'); return; }
+  async runWhole(file: TFile | null, quiet=false): Promise<void | string> {
+    if (!file || file.path.startsWith('Ontology Records/') || file.extension !== 'md') { if(quiet)throw Error('Invalid paper'); new Notice('Open a Markdown paper first.'); return; }
+    if (this.running || this.stopped) { if(quiet)throw Error('A paper is already running'); new Notice('A paper is already running.'); return; }
     this.running = true;
     this.cancelled=false;
-    const notice = new Notice('Ontology • Checking for saved results…', 0);
+    const notice = quiet ? {hide(){},setMessage(_s:string){}} : new Notice('Ontology • Checking for saved results…', 0);
     try {
       const path = file.path;
       const raw = await this.app.vault.read(file);
@@ -591,22 +532,39 @@ export default class OntologyPlugin extends Plugin {
       const s = migrateSettings(JSON.parse(JSON.stringify(this.settings)));
       const ai = new AIClassifier(s, new PromptManager(s));
       const profile=s.providers[s.provider];
-      const key=await digest(JSON.stringify([3,cleanSource(raw),s.provider,profile.model,profile.endpoint,
+      const baseKey=await digest(JSON.stringify([3,cleanSource(raw),s.provider,profile.model,profile.endpoint,
         s.categories,s.topics,s.enableTopics,s.topicPrompt,s.systemContext,s.plainQuestions,s.rootDeclaration,
         s.paperTasks,s.seriesContext,s.seriesTasks]));
-      const root='Ontology Records', folder=root+'/'+key.slice(0,2), location=folder+'/'+key+'.md';
       const adapter = this.app.vault.adapter;
+      const root='Ontology Records';
+      const legacy=root+'/'+baseKey.slice(0,2)+'/'+baseKey+'.md';
+      // Keep pre-launcher receipts for the same paper. Distinct files may have identical text.
+      let key=await digest(JSON.stringify([baseKey,path]));
+      if(await adapter.exists(legacy)){
+        const previous=await this.readRecord(legacy);
+        if(!previous.path || previous.path===path)key=baseKey;
+      }
+      const folder=root+'/'+key.slice(0,2), location=folder+'/'+key+'.md';
       const check=()=>{if(this.cancelled||this.stopped)throw new Error('Run stopped. No further requests.');};
-      const preview=(result:{tags:SemanticTag[],calls:{stage:string,answer:string}[]})=>{
+      const preview=async (result:{tags:SemanticTag[],calls:{stage:string,answer:string}[]})=>{
         check();
         if(file.path!==path) throw new Error('Paper moved. See the saved run.');
         const compact=result.tags.map(t=>({...t,metadata:{record:location,run:t.metadata!.run}}));
+        if(quiet){
+          if(!compact.length)throw Error('No ontology labels returned');
+          if(parseTags(raw).some(({tag})=>tag.metadata?.record===location && tag.uuid===compact[0].metadata.run))return;
+          await writeTags(this.app.vault,file,compact,true,raw);
+          return;
+        }
         this.showResult(file,compact,()=>false,raw,result.calls);
       };
       if(await adapter.exists(location)){
         const cached=await this.readRecord(location);
         if(!cached.tags) throw new Error('Incomplete run retained. Review or move '+location+' before retrying.');
-        preview(cached);
+        if(cached.sourceHash!==await digest(cleanSource(raw))) throw Error('Stale record. Review '+location);
+        if(cached.path!==path) throw Error('Identical paper cached under a different path. Review '+location);
+        await preview(cached);
+        if(quiet)return "already current";
         return;
       }
       const valid=ai.validateConfiguration();
@@ -630,8 +588,9 @@ export default class OntologyPlugin extends Plugin {
         notice.setMessage('Ontology • '+record.calls.length+' calls saved');
       });
       await this.conceptRegistry.save();
-      preview(result);
-    } catch(e){new Notice(this.errorMessage(e),10000);}
+      await preview(result);
+      if(quiet)return "completed";
+    } catch(e){if(quiet)throw e;new Notice(this.errorMessage(e),10000);}
     finally {notice.hide();this.running=false;}
   }
 

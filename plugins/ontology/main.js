@@ -1121,24 +1121,28 @@ function createTag(type, label, parentUuid = null, customType, sourceFile) {
 }
 var START = "<!--ontology:v1 ";
 var END = " :ontology-->";
+var OLD_START = "%%--- ONTOLOGY TAGS ---%%";
+var OLD_END = "%%--- END ONTOLOGY TAGS ---%%";
 function formatTag(tag) {
   return JSON.stringify(tag).replace(/[<>%]|-(?=-)/g, (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"));
 }
 function extractTagBlock(content) {
-  const start = content.indexOf(START);
+  const legacy = content.includes(OLD_START);
+  const left = legacy ? OLD_START : START, right = legacy ? OLD_END : END;
+  const start = content.indexOf(left);
   if (start < 0)
     return null;
-  const end = content.indexOf(END, start);
-  if (end < 0 || content.lastIndexOf(START) !== start || start && content[start - 1] !== "\n" || !/^(?:\r?\n|$)/.test(content.slice(end + END.length))) {
-    throw new Error("Ambiguous Ontology metadata. Review the source before writing.");
+  const end = content.indexOf(right, start + left.length);
+  if (end < 0 || legacy && content.includes(START) || content.lastIndexOf(left) !== start || start && content[start - 1] !== "\n" || !/^(?:\r?\n|$)/.test(content.slice(end + right.length))) {
+    throw Error("Ambiguous Ontology metadata. Review the source before writing.");
   }
-  return content.slice(start, end + END.length);
+  return content.slice(start, end + right.length);
 }
 function parseTags(content) {
   const block = extractTagBlock(content);
   if (!block)
     return [];
-  const tags = JSON.parse(block.slice(START.length, -END.length));
+  const tags = JSON.parse(block.startsWith(START) ? block.slice(START.length, -END.length) : block.slice(OLD_START.length, -OLD_END.length));
   const lineNumber = content.slice(0, content.indexOf(block)).split("\n").length;
   if (!Array.isArray(tags))
     throw new Error("Invalid Ontology block");
@@ -1158,7 +1162,7 @@ function removeTagBlock(content) {
   return prefix + content.slice(i + block.length);
 }
 function cleanSource(content) {
-  return removeTagBlock(content).replace(/\%\%--- SEMANTIC TAGS ---%%[\s\S]*?%%--- END SEMANTIC TAGS ---%%/g, "");
+  return removeTagBlock(content).replace(/(?:\r?\n){0,2}%%--- SEMANTIC TAGS ---%%[\s\S]*?%%--- END SEMANTIC TAGS ---%%/g, "");
 }
 function createTagBlock(tags) {
   return tags.length ? "\n\n" + START + "[" + tags.map(formatTag).join(",") + "]" + END : "";
@@ -1213,8 +1217,12 @@ async function resolveTags(vault, content) {
       throw new Error("Mismatched record");
     const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cleanSource(content)));
     const hash = Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join("");
-    if (record.sourceHash !== hash)
-      throw new Error("Source changed. Reclassify before export.");
+    if (record.sourceHash !== hash) {
+      const legacy = removeTagBlock(content).replace(/%%--- SEMANTIC TAGS ---%%[\s\S]*?%%--- END SEMANTIC TAGS ---%%/g, "");
+      const bytes2 = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(legacy));
+      if (record.sourceHash !== Array.from(new Uint8Array(bytes2), (n) => n.toString(16).padStart(2, "0")).join(""))
+        throw new Error("Source changed. Reclassify before export.");
+    }
     for (const tag of record.tags)
       result.push({ ...entry, tag });
   }
@@ -6063,7 +6071,40 @@ var OntologyPlugin = class extends import_obsidian12.Plugin {
     this.addRibbonIcon("workflow", "Ontology \u2022 Classify whole paper", () => void this.runWhole(this.app.workspace.getActiveFile()));
     this.registerCommands();
     registerTraces(this);
-    this.registerContextMenu();
+    let pending;
+    const runNote = () => {
+      if (pending) {
+        pending();
+        return;
+      }
+      const file = this.app.workspace.getActiveFile();
+      if ((file == null ? void 0 : file.extension) === "md") {
+        void Promise.resolve(this.runWhole(file, true)).then(
+          (state) => new import_obsidian12.Notice(String(state || "Completed")),
+          (error) => new import_obsidian12.Notice(String(error))
+        );
+      } else
+        new import_obsidian12.Notice("Open a Markdown note first.");
+    };
+    runNote.forFile = (target, dispatch) => {
+      if (pending)
+        throw Error("Command already dispatching");
+      let completion;
+      pending = () => {
+        const file = target;
+        pending = void 0;
+        completion = Promise.resolve(this.runWhole(file, true));
+      };
+      try {
+        dispatch();
+      } finally {
+        pending = void 0;
+      }
+      if (!completion)
+        throw Error("Command did not start");
+      return completion;
+    };
+    this.addCommand({ id: "run-on-note", name: "Run on this note and save proposals", callback: runNote });
   }
   registry() {
     var _a;
@@ -6342,58 +6383,6 @@ ${typeBreakdown}`,
   /* ---------------------------------------------------------------------- */
   /* Menus                                                                  */
   /* ---------------------------------------------------------------------- */
-  registerContextMenu() {
-    this.registerEvent(
-      this.app.workspace.on("file-menu", (menu, file) => {
-        if (file instanceof import_obsidian12.TFile && file.extension === "md") {
-          menu.addSeparator();
-          menu.addItem((item) => {
-            item.setTitle("Ontology \u2022 Quick tags").setIcon("brain").onClick(async () => {
-              await this.runClassifier(file);
-            });
-          });
-          menu.addItem((item) => {
-            item.setTitle("Classify, choosing categories").setIcon("tag").onClick(async () => {
-              await this.runClassifierWithSelection(file);
-            });
-          });
-          menu.addItem((item) => {
-            item.setTitle("Open Ontology map").setIcon("git-branch").onClick(async () => {
-              await this.openSemanticMap(file);
-            });
-          });
-        }
-        if (file instanceof import_obsidian12.TFolder) {
-          menu.addSeparator();
-          menu.addItem((item) => {
-            item.setTitle("Classify every note in this folder").setIcon("brain").onClick(async () => {
-              await this.batchClassifyFolder(file);
-            });
-          });
-          menu.addItem((item) => {
-            item.setTitle("Index this folder").setIcon("search").onClick(async () => {
-              await this.indexFolder(file);
-            });
-          });
-        }
-      })
-    );
-    this.registerEvent(
-      this.app.workspace.on("editor-menu", (menu, _editor, view) => {
-        menu.addSeparator();
-        menu.addItem((item) => {
-          item.setTitle("Ontology \u2022 Quick tags").setIcon("brain").onClick(async () => {
-            await this.runClassifier(view.file);
-          });
-        });
-        menu.addItem((item) => {
-          item.setTitle("Open Ontology map").setIcon("git-branch").onClick(async () => {
-            await this.openSemanticMap(view.file);
-          });
-        });
-      })
-    );
-  }
   showSemanticMenu(evt) {
     const menu = new import_obsidian12.Menu();
     menu.addItem((item) => {
@@ -6443,18 +6432,24 @@ ${typeBreakdown}`,
     const data = await this.app.vault.adapter.read(path);
     return JSON.parse(data.slice(data.indexOf("\n") + 1, data.lastIndexOf("\n")));
   }
-  async runWhole(file) {
+  async runWhole(file, quiet = false) {
     if (!file || file.path.startsWith("Ontology Records/") || file.extension !== "md") {
+      if (quiet)
+        throw Error("Invalid paper");
       new import_obsidian12.Notice("Open a Markdown paper first.");
       return;
     }
     if (this.running || this.stopped) {
+      if (quiet)
+        throw Error("A paper is already running");
       new import_obsidian12.Notice("A paper is already running.");
       return;
     }
     this.running = true;
     this.cancelled = false;
-    const notice = new import_obsidian12.Notice("Ontology \u2022 Checking for saved results\u2026", 0);
+    const notice = quiet ? { hide() {
+    }, setMessage(_s) {
+    } } : new import_obsidian12.Notice("Ontology \u2022 Checking for saved results\u2026", 0);
     try {
       const path = file.path;
       const raw = await this.app.vault.read(file);
@@ -6463,7 +6458,7 @@ ${typeBreakdown}`,
       const s = migrateSettings(JSON.parse(JSON.stringify(this.settings)));
       const ai = new AIClassifier(s, new PromptManager(s));
       const profile = s.providers[s.provider];
-      const key = await digest(JSON.stringify([
+      const baseKey = await digest(JSON.stringify([
         3,
         cleanSource(raw),
         s.provider,
@@ -6480,24 +6475,49 @@ ${typeBreakdown}`,
         s.seriesContext,
         s.seriesTasks
       ]));
-      const root = "Ontology Records", folder = root + "/" + key.slice(0, 2), location = folder + "/" + key + ".md";
       const adapter = this.app.vault.adapter;
+      const root = "Ontology Records";
+      const legacy = root + "/" + baseKey.slice(0, 2) + "/" + baseKey + ".md";
+      let key = await digest(JSON.stringify([baseKey, path]));
+      if (await adapter.exists(legacy)) {
+        const previous = await this.readRecord(legacy);
+        if (!previous.path || previous.path === path)
+          key = baseKey;
+      }
+      const folder = root + "/" + key.slice(0, 2), location = folder + "/" + key + ".md";
       const check2 = () => {
         if (this.cancelled || this.stopped)
           throw new Error("Run stopped. No further requests.");
       };
-      const preview = (result2) => {
+      const preview = async (result2) => {
         check2();
         if (file.path !== path)
           throw new Error("Paper moved. See the saved run.");
         const compact = result2.tags.map((t) => ({ ...t, metadata: { record: location, run: t.metadata.run } }));
+        if (quiet) {
+          if (!compact.length)
+            throw Error("No ontology labels returned");
+          if (parseTags(raw).some(({ tag }) => {
+            var _a;
+            return ((_a = tag.metadata) == null ? void 0 : _a.record) === location && tag.uuid === compact[0].metadata.run;
+          }))
+            return;
+          await writeTags(this.app.vault, file, compact, true, raw);
+          return;
+        }
         this.showResult(file, compact, () => false, raw, result2.calls);
       };
       if (await adapter.exists(location)) {
         const cached = await this.readRecord(location);
         if (!cached.tags)
           throw new Error("Incomplete run retained. Review or move " + location + " before retrying.");
-        preview(cached);
+        if (cached.sourceHash !== await digest(cleanSource(raw)))
+          throw Error("Stale record. Review " + location);
+        if (cached.path !== path)
+          throw Error("Identical paper cached under a different path. Review " + location);
+        await preview(cached);
+        if (quiet)
+          return "already current";
         return;
       }
       const valid = ai.validateConfiguration();
@@ -6524,8 +6544,12 @@ ${typeBreakdown}`,
         notice.setMessage("Ontology \u2022 " + record.calls.length + " calls saved");
       });
       await this.conceptRegistry.save();
-      preview(result);
+      await preview(result);
+      if (quiet)
+        return "completed";
     } catch (e) {
+      if (quiet)
+        throw e;
       new import_obsidian12.Notice(this.errorMessage(e), 1e4);
     } finally {
       notice.hide();

@@ -4,7 +4,7 @@ import json
 import os
 import re
 from gate import API, evaluate, revision, PREDICATES, link_flags
-from ontology import START, collect, public
+from ontology import START, OLD_START, collect, public
 from vault import write_vault, refresh_vault
 from jobs import sha, safe, load, save, manuscript
 
@@ -70,7 +70,7 @@ def inventory(root):
         if '02_API' in base.parts:continue
         for name in files:
             p=base/name
-            if name.endswith('.md') and not p.is_symlink() and START.encode() in p.read_bytes():
+            if name.endswith('.md') and not p.is_symlink() and (START.encode() in (raw:=p.read_bytes()) or OLD_START.encode() in raw):
                 notes.append(p)
     graph=collect(sorted(notes))
     for k in sorted(latest):connect(root,*latest[k],graph)

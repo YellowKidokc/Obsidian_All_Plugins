@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as td:
     keyfile=root/'.obsidian/plugins/ontology/data.json'
     keyfile.write_text('{"existing":true}')
     install.install(root)
-    assert len(list((root/'.obsidian/plugins').glob('*/manifest.json')))==12 and 'existing' in keyfile.read_text()
+    assert len(list((root/'.obsidian/plugins').glob('*/manifest.json')))==13 and 'existing' in keyfile.read_text()
     import common,doctor,vault_map as vm,quantum_gui
     common.APP.mkdir(parents=True)
     config=common.APP/'obsidian.json'

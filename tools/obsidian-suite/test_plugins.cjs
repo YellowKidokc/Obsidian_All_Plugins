@@ -26,7 +26,7 @@ Module._load=function(name,...args){
  return old.call(this,name,...args)
 }
 ;(async()=>{
-for(const [id,total] of [['paper-api',19],['series-api',12],['typed-links',7]]){
+for(const [id,total] of [['paper-api',20],['series-api',13],['typed-links',7]]){
  const pkg=path.join(dist,'plugins',id)
  const Tool=require(pkg+'/main.js').default
  const p=new Tool()

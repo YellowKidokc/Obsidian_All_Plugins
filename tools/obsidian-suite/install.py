@@ -34,7 +34,7 @@ def install(vault):
         shutil.copy2(file,target)
     print('Installed or updated',len(files),'files in',root)
     if backup.exists():print('Previous files saved in',backup)
-    print('Reopen Obsidian. Enable Paper API, Series API, Typed Links, Ontology and Concept Maps as needed.')
+    print('Reopen Obsidian. Enable Semantic AI, Paper API, Ontology, Concept Maps and Series Workspace. Series API and Typed Links are optional.')
 
 if __name__=='__main__':
     if sys.version_info<(3,10):sys.exit('Install Python 3.10 or later.')

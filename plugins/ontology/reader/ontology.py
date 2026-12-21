@@ -6,6 +6,8 @@ import json
 import re
 from pathlib import Path
 
+OLD_START = "%%--- ONTOLOGY TAGS ---%%"
+OLD_END = "%%--- END ONTOLOGY TAGS ---%%"
 START = "<!--ontology:v1 "
 END = " :ontology-->"
 
@@ -25,12 +27,15 @@ def read(path):
         if not match:
             raise ValueError("Missing metadata")
         return json.loads(match[1])
+    if OLD_START in raw:
+        raw=raw.replace(OLD_START,START).replace(OLD_END,END)
     if raw.count(START) != 1 or raw.count(END) != 1:
         raise ValueError(f"Expected one Ontology block in {path}")
     before, rest = raw.split(START)
     payload, after = rest.split(END)
     body = re.sub(r'(?:\r?\n){2}$', '', before) + after
-    source = re.sub(r'%%--- SEMANTIC TAGS ---%%.*?%%--- END SEMANTIC TAGS ---%%', '', body, flags=re.S)
+    legacy = re.sub(r'%%--- SEMANTIC TAGS ---%%.*?%%--- END SEMANTIC TAGS ---%%', '', body, flags=re.S)
+    source = re.sub(r'(?:\r?\n){0,2}%%--- SEMANTIC TAGS ---%%.*?%%--- END SEMANTIC TAGS ---%%', '', body, flags=re.S)
     tags = json.loads(payload)
     expanded = []
     for tag in tags:
@@ -54,7 +59,7 @@ def read(path):
     source_hash = digest(source)
     for tag in tags:
         meta = tag.get("metadata", {})
-        if meta.get("run") and meta.get("sourceHash") != source_hash:
+        if meta.get("run") and meta.get("sourceHash") not in (source_hash, digest(legacy)):
             raise ValueError(f"Stale classification in {path}. Review and reclassify.")
     return dict(body=body, tags=tags)
 

@@ -33,10 +33,13 @@ def manuscript(path):
     if path.suffix.lower()!='.md' or re.search(r'(?i)media[ _.-]*index|inventory|^API_|^SAPI_|^FOLDER_NAVIGATION|^02_DISCUSSION',path.name) or any(k in path.parts for k in ('02_API','_SERIES','Ontology Records','Framework')):
         raise ValueError('Open the actual manuscript, not a generated note or media index')
     text=path.read_bytes().decode('utf-8-sig')
+    text=text.replace('%%--- ONTOLOGY TAGS ---%%','<!--ontology:v1 ').replace('%%--- END ONTOLOGY TAGS ---%%',' :ontology-->')
     if '<!--ontology:v1 ' in text:
-        from ontology import read
-        text=read(path)['body']
-    text=re.sub(r'%%--- SEMANTIC TAGS ---%%.*?%%--- END SEMANTIC TAGS ---%%','',text,flags=re.S)
+        if text.count('<!--ontology:v1 ')!=1 or text.count(' :ontology-->')!=1:
+            raise ValueError('Ambiguous Ontology metadata')
+        text=re.sub(r'(?:\r?\n){0,2}<!--ontology:v1 .*? :ontology-->','',text,flags=re.S)
+        if '<!--ontology:v1 ' in text:raise ValueError('Malformed Ontology metadata')
+    text=re.sub(r'(?:\r?\n){0,2}%%--- SEMANTIC TAGS ---%%.*?%%--- END SEMANTIC TAGS ---%%','',text,flags=re.S)
     if not text.strip() or re.search(r'(?im)^ontology_schema:|^type:\s*media[_ -]?index',text):
         raise ValueError('Missing manuscript or generated file')
     return text

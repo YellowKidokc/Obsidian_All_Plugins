@@ -12,6 +12,7 @@ python tools/obsidian-suite/build.py /tmp/Obsidian-Suite /tmp/portable-obsidian-
 python -B tools/obsidian-suite/test_suite.py /tmp/Obsidian-Suite
 python -B tools/file-actions/test_actions.py
 node tools/obsidian-suite/test_plugins.cjs /tmp/Obsidian-Suite
+node tools/obsidian-suite/test_launcher.cjs /tmp/Obsidian-Suite
 ```
 
 Choose empty directories for the libraries and build output. The builder excludes native extensions for Windows portability. The GUI requires Tk. Tests inject synthetic responses into an isolated copied fixture. No user papers, votes or keys are included. The suite's build script includes standalone components from the base repository and adds the new independent plugin manifests when packaging.

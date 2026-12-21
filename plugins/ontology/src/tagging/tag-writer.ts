@@ -79,20 +79,26 @@ export function createTagWithRegistry(
 
 export const START = '<!--ontology:v1 ';
 export const END = ' :ontology-->';
+// Only an explicitly named Ontology JSON block is eligible for migration.
+// A SEMANTIC TAGS block belongs to Concept Maps, including on older notes.
+const OLD_START='%%--- ONTOLOGY TAGS ---%%';
+const OLD_END='%%--- END ONTOLOGY TAGS ---%%';
 export function formatTag(tag: SemanticTag): string {
   return JSON.stringify(tag).replace(/[<>%]|-(?=-)/g, ch =>
     '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
 export function extractTagBlock(content: string): string | null {
-  const start = content.indexOf(START);
-  if (start < 0) return null;
-  const end = content.indexOf(END, start);
-  if (end < 0 || content.lastIndexOf(START) !== start ||
-      (start && content[start-1] !== '\n') || !/^(?:\r?\n|$)/.test(content.slice(end + END.length))) {
-    throw new Error('Ambiguous Ontology metadata. Review the source before writing.');
+  const legacy=content.includes(OLD_START);
+  const left=legacy?OLD_START:START, right=legacy?OLD_END:END;
+  const start=content.indexOf(left);
+  if(start<0)return null;
+  const end=content.indexOf(right,start+left.length);
+  if(end<0 || (legacy && content.includes(START)) || content.lastIndexOf(left)!==start ||
+     (start && content[start-1]!=='\n') || !/^(?:\r?\n|$)/.test(content.slice(end+right.length))){
+    throw Error('Ambiguous Ontology metadata. Review the source before writing.');
   }
-  return content.slice(start, end + END.length);
+  return content.slice(start,end+right.length);
 }
 
 export function hasTagBlock(content: string): boolean {
@@ -102,7 +108,7 @@ export function hasTagBlock(content: string): boolean {
 export function parseTags(content: string): ParsedTag[] {
   const block = extractTagBlock(content);
   if (!block) return [];
-  const tags = JSON.parse(block.slice(START.length, -END.length));
+  const tags = JSON.parse(block.startsWith(START) ? block.slice(START.length,-END.length) : block.slice(OLD_START.length,-OLD_END.length));
   const lineNumber = content.slice(0,content.indexOf(block)).split('\n').length;
   if (!Array.isArray(tags)) throw new Error('Invalid Ontology block');
   return tags.map((tag: SemanticTag) => {
@@ -122,7 +128,7 @@ export function removeTagBlock(content: string): string {
 }
 
 export function cleanSource(content: string): string {
-  return removeTagBlock(content).replace(/\%\%--- SEMANTIC TAGS ---%%[\s\S]*?%%--- END SEMANTIC TAGS ---%%/g, '');
+  return removeTagBlock(content).replace(/(?:\r?\n){0,2}%%--- SEMANTIC TAGS ---%%[\s\S]*?%%--- END SEMANTIC TAGS ---%%/g, '');
 }
 
 export function createTagBlock(tags: SemanticTag[]): string {
@@ -167,7 +173,12 @@ export async function resolveTags(vault: Vault, content: string): Promise<Parsed
     if(record.run!==entry.tag.uuid || !Array.isArray(record.tags)) throw new Error('Mismatched record');
     const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cleanSource(content)));
     const hash=Array.from(new Uint8Array(bytes), n=>n.toString(16).padStart(2,'0')).join('');
-    if(record.sourceHash!==hash) throw new Error('Source changed. Reclassify before export.');
+    if(record.sourceHash!==hash) {
+      const legacy=removeTagBlock(content).replace(/%%--- SEMANTIC TAGS ---%%[\s\S]*?%%--- END SEMANTIC TAGS ---%%/g, '');
+      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(legacy));
+      if(record.sourceHash!==Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join(''))
+        throw new Error('Source changed. Reclassify before export.');
+    }
     for(const tag of record.tags) result.push({...entry,tag});
   }
   return result;

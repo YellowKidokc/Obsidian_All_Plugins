@@ -29,7 +29,7 @@ __export(main_exports, {
 module.exports = __toCommonJS(main_exports);
 var import_obsidian11 = require("obsidian");
 
-// ../semantic-shared/providers.ts
+// src/providers/providers.ts
 var PROVIDERS = {
   openai: {
     name: "OpenAI",
@@ -960,7 +960,7 @@ var import_obsidian3 = require("obsidian");
 // src/ai/classifier.ts
 var import_obsidian = require("obsidian");
 
-// ../semantic-shared/transport.ts
+// src/providers/transport.ts
 var ProviderTransport = class {
   constructor(connection, request) {
     this.connection = connection;
@@ -1685,7 +1685,7 @@ function formatTag(tag) {
 }
 function parseTags(content) {
   const tags = [];
-  const lines = content.split("\n");
+  const lines = content.replace(/<!--ontology:v1 [\s\S]*? :ontology-->/g, "").split("\n");
   lines.forEach((line, index) => {
     let match;
     TAG_REGEX.lastIndex = 0;
@@ -1718,13 +1718,22 @@ function parseTags(content) {
 function hasTagBlock(content) {
   return content.includes("%%--- SEMANTIC TAGS ---%%");
 }
-function removeTagBlock(content) {
-  const startIndex = content.indexOf("\n\n%%--- SEMANTIC TAGS ---%%");
+function extractTagBlock(content) {
+  const startIndex = content.indexOf("%%--- SEMANTIC TAGS ---%%");
   const endIndex = content.indexOf("%%--- END SEMANTIC TAGS ---%%");
   if (startIndex === -1 || endIndex === -1) {
-    return content;
+    return null;
   }
-  return content.slice(0, startIndex) + content.slice(endIndex + "%%--- END SEMANTIC TAGS ---%%".length);
+  return content.slice(startIndex, endIndex + "%%--- END SEMANTIC TAGS ---%%".length);
+}
+function removeTagBlock(content) {
+  const block = extractTagBlock(content);
+  if (!block)
+    return content;
+  const i = content.indexOf(block);
+  if (!block.length || i !== content.lastIndexOf("%%--- SEMANTIC TAGS ---%%"))
+    throw Error("Ambiguous Concept Maps metadata");
+  return content.slice(0, i).replace(/(?:\r?\n){2}$/, "") + content.slice(i + block.length);
 }
 function createTagBlock(tags) {
   if (tags.length === 0) {
@@ -5424,6 +5433,10 @@ var FolderSelectionModal = class extends import_obsidian10.Modal {
 // src/main.ts
 var TAG_BLOCK_END2 = "%%--- END SEMANTIC TAGS ---%%";
 var SemanticAIPlugin = class extends import_obsidian11.Plugin {
+  constructor() {
+    super(...arguments);
+    this.classifyingNote = false;
+  }
   async onload() {
     await this.loadSettings();
     this.promptManager = new PromptManager(this.settings);
@@ -5456,7 +5469,40 @@ var SemanticAIPlugin = class extends import_obsidian11.Plugin {
       void this.indexVault();
     });
     this.registerCommands();
-    this.registerContextMenu();
+    let pending;
+    const runNote = () => {
+      if (pending) {
+        pending();
+        return;
+      }
+      const file = this.app.workspace.getActiveFile();
+      if ((file == null ? void 0 : file.extension) === "md") {
+        void Promise.resolve(this.classifyForNote(file)).then(
+          (state) => new import_obsidian11.Notice(String(state || "Completed")),
+          (error) => new import_obsidian11.Notice(String(error))
+        );
+      } else
+        new import_obsidian11.Notice("Open a Markdown note first.");
+    };
+    runNote.forFile = (target, dispatch) => {
+      if (pending)
+        throw Error("Command already dispatching");
+      let completion;
+      pending = () => {
+        const file = target;
+        pending = void 0;
+        completion = Promise.resolve(this.classifyForNote(file));
+      };
+      try {
+        dispatch();
+      } finally {
+        pending = void 0;
+      }
+      if (!completion)
+        throw Error("Command did not start");
+      return completion;
+    };
+    this.addCommand({ id: "run-on-note", name: "Run on this note and save proposals", callback: runNote });
   }
   async onunload() {
     var _a;
@@ -5699,58 +5745,6 @@ ${typeBreakdown}`,
   /* ---------------------------------------------------------------------- */
   /* Menus                                                                  */
   /* ---------------------------------------------------------------------- */
-  registerContextMenu() {
-    this.registerEvent(
-      this.app.workspace.on("file-menu", (menu, file) => {
-        if (file instanceof import_obsidian11.TFile && file.extension === "md") {
-          menu.addSeparator();
-          menu.addItem((item) => {
-            item.setTitle("Classify note").setIcon("brain").onClick(async () => {
-              await this.runClassifier(file);
-            });
-          });
-          menu.addItem((item) => {
-            item.setTitle("Classify, choosing categories").setIcon("tag").onClick(async () => {
-              await this.runClassifierWithSelection(file);
-            });
-          });
-          menu.addItem((item) => {
-            item.setTitle("Open semantic map").setIcon("git-branch").onClick(async () => {
-              await this.openSemanticMap(file);
-            });
-          });
-        }
-        if (file instanceof import_obsidian11.TFolder) {
-          menu.addSeparator();
-          menu.addItem((item) => {
-            item.setTitle("Classify every note in this folder").setIcon("brain").onClick(async () => {
-              await this.batchClassifyFolder(file);
-            });
-          });
-          menu.addItem((item) => {
-            item.setTitle("Index this folder").setIcon("search").onClick(async () => {
-              await this.indexFolder(file);
-            });
-          });
-        }
-      })
-    );
-    this.registerEvent(
-      this.app.workspace.on("editor-menu", (menu, _editor, view) => {
-        menu.addSeparator();
-        menu.addItem((item) => {
-          item.setTitle("Classify note").setIcon("brain").onClick(async () => {
-            await this.runClassifier(view.file);
-          });
-        });
-        menu.addItem((item) => {
-          item.setTitle("Open semantic map").setIcon("git-branch").onClick(async () => {
-            await this.openSemanticMap(view.file);
-          });
-        });
-      })
-    );
-  }
   showSemanticMenu(evt) {
     const menu = new import_obsidian11.Menu();
     menu.addItem((item) => {
@@ -5789,6 +5783,59 @@ ${typeBreakdown}`,
   /* ---------------------------------------------------------------------- */
   /* Classification                                                         */
   /* ---------------------------------------------------------------------- */
+  manuscript(raw) {
+    const text = removeTagBlock(raw).replace(/(?:\r?\n){0,2}<!--ontology:v1 [\s\S]*? :ontology-->/g, "").replace(/(?:\r?\n){0,2}%%--- ONTOLOGY TAGS ---%%[\s\S]*?%%--- END ONTOLOGY TAGS ---%%/g, "");
+    if (!text.trim() || /<!--ontology:v1 |%%--- (?:END )?(?:ONTOLOGY|SEMANTIC) TAGS ---%%/.test(text))
+      throw Error("Empty manuscript or ambiguous metadata");
+    return text;
+  }
+  async classifyForNote(file) {
+    if (this.classifyingNote)
+      throw Error("A classification is running");
+    this.classifyingNote = true;
+    try {
+      const path = file.path;
+      const raw = await this.app.vault.read(file);
+      const prior = extractTagBlock(raw);
+      const body = removeTagBlock(raw);
+      const source = this.manuscript(raw);
+      const signature = async (block2) => {
+        const config = JSON.stringify(this.settings, (key, value) => /key|token|secret|password/i.test(key) ? void 0 : value);
+        const bytes = new TextEncoder().encode(JSON.stringify([this.manifest.version, path, source, config, block2]));
+        return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+      };
+      const marker = /\n%%concept-map-receipt:([a-f0-9]{64})%%/;
+      const found = prior == null ? void 0 : prior.match(marker);
+      if (prior && found && await signature(prior.replace(marker, "")) === found[1])
+        return "already current";
+      const validation = this.classifier.validateConfiguration();
+      if (!validation.valid)
+        throw Error(validation.error);
+      const result = await this.classifier.classify(source, enabledCategoryIds(this.settings), path);
+      if (!result.tags.length)
+        return "no matches";
+      const known = new Set(parseTags(prior || "").map((row) => row.tag.uuid));
+      const additions = result.tags.filter((tag) => !known.has(tag.uuid));
+      const block = prior ? prior.replace(marker, "").replace(
+        "%%--- END SEMANTIC TAGS ---%%",
+        () => additions.map((tag) => formatTag(tag) + "\n").join("") + "%%--- END SEMANTIC TAGS ---%%"
+      ) : createTagBlock(result.tags).slice(2);
+      if (/<!--ontology:v1 | :ontology-->/.test(block) || block.split("SEMANTIC TAGS ---%%").length !== 3)
+        throw Error("Invalid delimiter inside a classification");
+      const hash = await signature(block);
+      const stamped = block.replace("\n%%--- END SEMANTIC TAGS", "\n%%concept-map-receipt:" + hash + "%%\n%%--- END SEMANTIC TAGS");
+      await this.app.vault.process(file, (content) => {
+        if (file.path !== path || content !== raw)
+          throw Error("Note changed. Run again.");
+        return body + "\n\n" + stamped;
+      });
+      if (this.conceptRegistry.isDirty())
+        await this.conceptRegistry.save();
+      return "completed";
+    } finally {
+      this.classifyingNote = false;
+    }
+  }
   async runClassifier(file) {
     await this.runClassifierWithTypes(file, enabledCategoryIds(this.settings));
   }
@@ -5818,7 +5865,7 @@ ${typeBreakdown}`,
     }
     const notice = new import_obsidian11.Notice("Classifying\u2026", 0);
     try {
-      const content = await this.app.vault.cachedRead(file);
+      const content = this.manuscript(await this.app.vault.cachedRead(file));
       const result = await this.classifier.classify(content, types, file.path);
       notice.hide();
       if (result.tags.length === 0) {
@@ -5843,7 +5890,7 @@ ${typeBreakdown}`,
     }
     const notice = new import_obsidian11.Notice("Classifying\u2026", 0);
     try {
-      const content = await this.app.vault.cachedRead(file);
+      const content = this.manuscript(await this.app.vault.cachedRead(file));
       const result = await this.classifier.classifySingleType(content, type, file.path);
       notice.hide();
       if (result.tags.length === 0) {
@@ -5863,7 +5910,7 @@ ${typeBreakdown}`,
     }
     const notice = new import_obsidian11.Notice(`Running "${keyword}"\u2026`, 0);
     try {
-      const content = await this.app.vault.cachedRead(file);
+      const content = this.manuscript(await this.app.vault.cachedRead(file));
       const result = await this.classifier.classifyCustom(content, keyword, file.path);
       notice.hide();
       if (result.tags.length === 0) {
@@ -5975,7 +6022,7 @@ ${typeBreakdown}`,
     const fileContents = await Promise.all(
       files.map(async (f) => ({
         path: f.path,
-        content: await this.app.vault.cachedRead(f)
+        content: this.manuscript(await this.app.vault.cachedRead(f))
       }))
     );
     const estimator = new BatchClassifier(this.classifier, () => void 0);

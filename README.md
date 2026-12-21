@@ -2,6 +2,8 @@
 
 ## Test the portable suite on Windows
 
+**[Semantic AI → Run ALL](plugins/semantic-ai-launcher/README.md)** · [Download the updated Windows suite](downloads/Obsidian-Suite.zip)
+
 Download [Obsidian-Suite.zip](downloads/Obsidian-Suite.zip) or use the copy in `downloads` after pulling this branch. Extract it to a short path outside your vault and open **Obsidian-Suite → START.bat**. Use Python 3.10+ with Tk. Test on a closed copy of a vault first. [Setup and plugin guide](tools/obsidian-suite/README.md)
 
 For file tools alone, extract [File-Actions.zip](downloads/File-Actions.zip) and open **File Actions.bat**. [File Actions guide](tools/file-actions/README.md)
