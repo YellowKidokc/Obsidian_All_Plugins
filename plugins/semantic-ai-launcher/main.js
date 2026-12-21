@@ -157,6 +157,7 @@ module.exports=class Launcher extends Plugin {
       const files=candidates.filter(eligible).sort((a,b)=>a.path.localeCompare(b.path))
       if(!files.length)throw Error('No eligible Markdown notes.')
       const plan=choice==='all'?[...tools]:tools.filter(t=>t[0]===choice)
+      if(choice==='all'&&this.command('typed-links'))plan.push(['typed-links','Annotated copy',0])
       if(choice==='all'&&this.includeSeries)plan.push(series)
       const paths=new Map(files.map(f=>[f,f.path]))
       const allowed=new Set(plan.filter(t=>this.command(t[0])).map(t=>t[0]))

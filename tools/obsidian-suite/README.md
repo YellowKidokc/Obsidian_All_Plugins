@@ -13,6 +13,10 @@ Check the provider settings in each AI tool. Right-click a paper in the file exp
 
 The launcher uses missing-only mode for Paper and Series API. Paper API’s own Run all command still requests a full rerun. Ontology checks its saved record. Concept Maps looks for a matching receipt in its own tag block. A note with only older tags may need one fresh classification. Folder runs include subfolders and exclude generated 02_API, _SERIES, Ontology Records and Framework directories.
 
+## Annotated paper
+
+Enable **Typed Links** to include an offline annotated copy after the four note tools. To rebuild only the copy, open a paper, open the command palette and choose **Typed Links → Build annotated reading copy offline**. Look in the paper folder under **02_API → Reading Copies**. The copy includes a classification index, current reports, attached Ontology findings and copyable Markdown tags and footnotes. It is private research material. Only unique literal label matches are placed on article lines. If you edit the copy, a later rebuild saves a separate version.
+
 ## File Actions
 
 Open **File Actions.bat** directly or choose **File Actions** from START. This works without a vault or plugin installation. Drag a folder onto any action launcher under `tools/file-actions` to prefill its input. Leave the output blank for results beside the input. Review the [File Actions guide](tools/file-actions/README.md) before moving files.

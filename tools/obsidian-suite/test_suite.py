@@ -96,6 +96,18 @@ with tempfile.TemporaryDirectory() as td:
     assert score([dict(strong_tags=[dict(tag='premise',weight=.5)],featured=True)],'premise')[0]['score']==100
     print('PASS all 16+8 slots, missing-only cache, matrix and exact manuscript')
     engine=enter('typed-links')
+    from reading_copy import build
+    original=root/names[1]
+    annotated=original.read_text()+'\n\n%%--- SEMANTIC TAGS ---%%\n%%tag::Idea::abc::"A premise"::null%%\n%%tag::Question::def::"Where is the evidence?"::abc::@Review%%\n%%--- END SEMANTIC TAGS ---%%'
+    old=original.read_bytes()
+    original.write_text(annotated)
+    copy=build(root,names[1])
+    assert '16 paper reports' in copy.read_text() and '1 direct matches' in copy.read_text()
+    assert original.read_text()==annotated and build(root,names[1])==copy
+    copy.write_text('My edits')
+    assert build(root,names[1])!=copy and copy.read_text()=='My edits'
+    original.write_bytes(old)
+    print('PASS annotated copy, report receipts, footnotes and edit protection')
     def local(mode,ok=True):
         p=subprocess.run([sys.executable,'-I','-S','-B',str(engine/'jobs.py')],text=True,capture_output=True,input=json.dumps(dict(mode=mode,root=str(root))))
         assert (p.returncode==0)==ok,(p.stdout,p.stderr)

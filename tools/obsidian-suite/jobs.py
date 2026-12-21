@@ -209,7 +209,10 @@ if __name__=='__main__':
     conf=json.load(sys.stdin)
     root=Path(conf.pop('root')).resolve()
     try:
-        if conf['mode'] in ('refresh','publish'):
+        if conf['mode']=='annotate':
+            from reading_copy import build
+            build(root,conf['file'])
+        elif conf['mode'] in ('refresh','publish'):
             from local import rebuild
             rebuild(root,conf['mode'])
         elif conf['mode'] in ('paper','series'):
