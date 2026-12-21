@@ -1414,7 +1414,9 @@ async function runPaper(raw, path, s, complete, save) {
   }
   const byLabel = /* @__PURE__ */ new Map();
   for (const c of claims) {
-    const q = (_a = inquiry.find((row) => (row == null ? void 0 : row.label) === c.label)) == null ? void 0 : _a.answers;
+    const response = (_a = inquiry.find((row) => (row == null ? void 0 : row.label) === c.label)) == null ? void 0 : _a.answers;
+    const line = Array.isArray(response) && response.length === 5 && typeof response[4] === "string" && Object.prototype.hasOwnProperty.call(passages, response[4]) ? response[4] : null;
+    const q = line ? response.slice(0, 4) : response;
     const o = graph.objects.find((row) => (row == null ? void 0 : row.label) === c.label);
     try {
       check(Array.isArray(q) && q.length === 4 && q.every((v) => v === null || text(v)), "invalid inquiry");
@@ -1441,6 +1443,7 @@ async function runPaper(raw, path, s, complete, save) {
         sourceHash,
         quote: c.quote,
         answers: q,
+        ...line ? { inquirySource: { key: line, quote: passages[line] } } : {},
         kind,
         uses: uses.map((u) => ({ role: u.role, quote: u.quote })),
         plain: o.plain,
@@ -6486,7 +6489,7 @@ ${typeBreakdown}`,
   }
   async runWhole(file, quiet = false, progress = () => {
   }) {
-    var _a, _b;
+    var _a, _b, _c;
     if (!file || file.path.startsWith("Ontology Records/") || file.extension !== "md") {
       if (quiet)
         throw Error("Invalid paper");
@@ -6550,7 +6553,7 @@ ${typeBreakdown}`,
           break;
         const last = prev.calls.at(-1);
         resume = prev.calls.slice(0, -1);
-        if ((_b = last.stage) == null ? void 0 : _b.startsWith("Warrant and classification ")) {
+        if (((_b = last.stage) == null ? void 0 : _b.startsWith("Warrant and classification ")) || ((_c = last.stage) == null ? void 0 : _c.startsWith("API_"))) {
           try {
             const parsed = JSON.parse(last.answer.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ""));
             if (Array.isArray(parsed.objects) && Array.isArray(parsed.edges))

@@ -149,7 +149,12 @@ export async function runPaper(raw:string, path:string, s:OntologySettings,
   }
   const byLabel = new Map<string,SemanticTag>();
   for(const c of claims) {
-    const q = inquiry.find(row=>row?.label===c.label)?.answers;
+    const response = inquiry.find(row=>row?.label===c.label)?.answers;
+    // Some providers append a valid passage key to the four answers. Preserve
+    // that exact reference separately. Other extra values must still fail.
+    const line=Array.isArray(response) && response.length===5 && typeof response[4]==='string' &&
+      Object.prototype.hasOwnProperty.call(passages,response[4]) ? response[4] : null;
+    const q=line ? response.slice(0,4) : response;
     const o = graph.objects.find((row:any)=>row?.label===c.label);
     try {
     check(Array.isArray(q) && q.length===4 && q.every(v=>v===null || text(v)),'invalid inquiry');
@@ -164,7 +169,7 @@ export async function runPaper(raw:string, path:string, s:OntologySettings,
     tag.topics=o.domains;
     tag.metadata={layer:'api',promoted_by:null,promoted_date:null,id:tag.uuid,class:tag.type,title:c.label,order:o.orders[0]??null,law:o.law??null,
       source:{path,quote:c.quote},'@sig':{who:model,date,role:'proposed',slot:o.slot||'Ontology'},
-      run,date,sourceHash,quote:c.quote,answers:q,kind,uses:uses.map(u=>({role:u.role,quote:u.quote})),plain:o.plain,term:o.term,classes:o.classes,
+      run,date,sourceHash,quote:c.quote,answers:q,...(line ? {inquirySource:{key:line,quote:passages[line]}} : {}),kind,uses:uses.map(u=>({role:u.role,quote:u.quote})),plain:o.plain,term:o.term,classes:o.classes,
       statusDate:date,orders:o.orders,review:o.review,status:o.status,publication:'candidate',edges:[]};
     byLabel.set(c.label,tag);
     }catch(error){

@@ -554,7 +554,7 @@ export default class OntologyPlugin extends Plugin {
         if(prev.tags || !prev.calls?.length || prev.path!==path || prev.sourceHash!==await digest(cleanSource(raw)))break;
         const last=prev.calls.at(-1);
         resume=prev.calls.slice(0,-1);
-        if(last.stage?.startsWith('Warrant and classification ')){
+        if(last.stage?.startsWith('Warrant and classification ') || last.stage?.startsWith('API_')){
           try {
             const parsed=JSON.parse(last.answer.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
             if(Array.isArray(parsed.objects)&&Array.isArray(parsed.edges))resume.push(last);
