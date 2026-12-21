@@ -1,4 +1,3 @@
-import { paperSlots,seriesSlots } from './slots';
 import { registerTraces } from './trace';
 /**
  * Ontology
@@ -546,11 +545,15 @@ export default class OntologyPlugin extends Plugin {
         const previous=await this.readRecord(legacy);
         if(!previous.path || previous.path===path)key=baseKey;
       }
-      const prevPath=root+'/'+key.slice(0,2)+'/'+key+'.md';
-      if(await adapter.exists(prevPath)){
+      let resume:any[]=[];
+      // Keep failed attempts for inspection. Only reuse responses matching exact prompts.
+      for(let attempt=0;attempt<8;attempt++){
+        const prevPath=root+'/'+key.slice(0,2)+'/'+key+'.md';
+        if(!await adapter.exists(prevPath))break;
         const prev=await this.readRecord(prevPath);
-        if(!prev.tags && prev.calls?.length && prev.path===path && prev.sourceHash===await digest(cleanSource(raw)))
-          key=await digest(JSON.stringify([key,'literal-spans-1']));
+        if(prev.tags || !prev.calls?.length || prev.path!==path || prev.sourceHash!==await digest(cleanSource(raw)))break;
+        resume=prev.calls.slice(0,-1);
+        key=await digest(JSON.stringify([key,attempt?'resume':'literal-spans-1']));
       }
       const folder=root+'/'+key.slice(0,2), location=folder+'/'+key+'.md';
       const check=()=>{if(this.cancelled||this.stopped)throw new Error('Run stopped. No further requests.');};
@@ -580,17 +583,16 @@ export default class OntologyPlugin extends Plugin {
       await this.registry();
       for(const dir of [root,folder]) if(!await adapter.exists(dir)) await adapter.mkdir(dir);
       let started = false;
-      const total=4+[s.paperTasks,s.seriesTasks].flatMap(v=>v.split('\n')).filter(v=>v.trim()).length;
-      let current=0;
-      const result = await runPaper(raw,path,s,async prompt=>{
+      const result = await runPaper(raw,path,s,async (prompt,stage,current,total)=>{
         check();
         if(!started){
           await adapter.write(location,'```json\n{"state":"started"}\n```');
           started=true;
         }
         check();
-        const stage=['First reading','Claims','Inquiry','Classification',...paperSlots.filter((_,i)=>s.paperTasks.split('\n')[i]?.trim()).map(t=>t[0]),...seriesSlots.filter((_,i)=>s.seriesTasks.split('\n')[i]?.trim()).map(t=>t[0])][current++];
         progress('Ontology '+current+'/'+total+' · '+stage);
+        const prior=resume.find(c=>c.stage===stage && c.answer?.trim());
+        if(prior && prior.promptHash===await digest(prompt))return prior.answer;
         const answer=await ai.complete(prompt,8192);
         return answer;
       },async (record:any)=>{
