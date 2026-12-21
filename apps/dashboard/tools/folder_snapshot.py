@@ -35,6 +35,7 @@ def capture(roots, include_system=False, *, exclude=None):
                     direct_files=0, folders=0, errors=[], excluded=False)
         try:
             metadata = path.lstat()
+            node["modified_ns"] = metadata.st_mtime_ns
             if stat.S_ISLNK(metadata.st_mode) or getattr(metadata, 'st_file_attributes', 0) & 0x400:
                 node.update(kind='boundary', reason='Link or reparse point; not followed')
                 return node
@@ -96,10 +97,12 @@ def render(snapshot):
             return f'<li>{name} <small>{escape(node["reason"])}</small></li>'
         badges = (' · dot-prefixed' if node['hidden'] else '') + (' · excluded contents' if node['excluded'] else '')
         errors = ''.join(f'<p class="error">{escape(e["path"])}: {escape(e["error"])}</p>' for e in node['errors'])
+        if node.get('modified_ns'):
+            badges += ' · ' + datetime.fromtimestamp(node['modified_ns']/1e9).strftime('%Y-%m-%d %H:%M')
         contents = ''.join(branch(child) for child in node['children'])
         return (f'<details><summary><strong>{name}</strong> '
                 f'<small>{node["files"]:,} files · {node["folders"]:,} folders · {node["bytes"]:,} bytes{badges}</small></summary>'
-                f'<p class="path">{escape(node["path"])}</p>{errors}'
+                f'<p class="path"><a href="{escape(Path(node["path"]).as_uri())}">{escape(node["path"])}</a></p>{errors}'
                 f'<p>{escape(node.get("reason", ""))}</p><ul>{contents}</ul></details>')
 
     trees = ''.join('<section>' + branch(node) + '</section>' for node in snapshot['roots'])

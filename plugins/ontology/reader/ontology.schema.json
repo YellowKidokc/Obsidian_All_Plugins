@@ -1,0 +1,643 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ontology v1 • private Obsidian frontmatter",
+  "$defs": {
+    "common": {
+      "type": "object",
+      "properties": {
+        "ontology_schema": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "layer": {
+          "enum": [
+            "api",
+            "framework"
+          ]
+        }
+      },
+      "required": [
+        "ontology_schema",
+        "id",
+        "record",
+        "revision",
+        "layer",
+        "promoted_by",
+        "promoted_date"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "layer": {
+              "const": "api"
+            },
+            "promoted_by": {
+              "type": "null"
+            },
+            "promoted_date": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "layer": {
+              "const": "framework"
+            },
+            "promoted_by": {
+              "type": "string",
+              "minLength": 1
+            },
+            "promoted_date": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      ]
+    },
+    "object": {
+      "type": "object",
+      "properties": {
+        "record": {
+          "const": "object"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "derived",
+            "converged",
+            "open",
+            "fitted",
+            "broke",
+            "disputed",
+            "corrected",
+            "superseded"
+          ]
+        },
+        "orders": {
+          "type": "array",
+          "items": {
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        },
+        "order": {
+          "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "plain": {
+          "type": "string"
+        },
+        "source": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "occurrences": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "belongs_to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_belongs_to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "challenges": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_challenges": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_cites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "contradicts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_contradicts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "corresponds_to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_corresponds_to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "defines": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_defines": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_depends_on": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "derived_from": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_derived_from": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "fulfills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_fulfills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "illustrates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_illustrates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "independently_confirms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_independently_confirms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "predicts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_predicts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "presupposes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_presupposes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "qualifies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_qualifies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "replaces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_replaces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "revises": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_revises": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "supports": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        },
+        "api_supports": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+          }
+        }
+      },
+      "required": [
+        "title",
+        "kind",
+        "domains",
+        "orders",
+        "order",
+        "status",
+        "status_date",
+        "plain",
+        "source",
+        "@sig",
+        "occurrences",
+        "link_records"
+      ]
+    },
+    "link": {
+      "type": "object",
+      "properties": {
+        "record": {
+          "const": "link"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+        },
+        "type": {
+          "enum": [
+            "belongs_to",
+            "challenges",
+            "cites",
+            "contradicts",
+            "corresponds_to",
+            "defines",
+            "depends_on",
+            "derived_from",
+            "fulfills",
+            "illustrates",
+            "independently_confirms",
+            "predicts",
+            "presupposes",
+            "qualifies",
+            "replaces",
+            "revises",
+            "supports"
+          ]
+        },
+        "justification": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "type",
+        "justification",
+        "source",
+        "operation",
+        "flags",
+        "date",
+        "reviewer",
+        "status",
+        "crossing",
+        "crossing_reason"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "layer": {
+                "const": "framework"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "convergence",
+                  "derivation",
+                  "inversion",
+                  "investigation",
+                  "uniqueness"
+                ]
+              },
+              "flags": {
+                "maxItems": 0
+              },
+              "reviewer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "const": "accepted"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "const": "supports"
+                    }
+                  }
+                },
+                "then": {
+                  "type": "object",
+                  "properties": {
+                    "interpretation": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "interpretation"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "const": "independently_confirms"
+                    }
+                  }
+                },
+                "then": {
+                  "type": "object",
+                  "properties": {
+                    "independence": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "independence"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "crossing": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "then": {
+                  "type": "object",
+                  "properties": {
+                    "crossing_reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "crossing_reason"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "occurrence": {
+      "type": "object",
+      "properties": {
+        "record": {
+          "const": "occurrence"
+        },
+        "object": {
+          "type": "string",
+          "pattern": "^\\[\\[O-[A-Za-z0-9_-]+\\]\\]$"
+        },
+        "role": {
+          "enum": [
+            "premise",
+            "conclusion",
+            "evidence",
+            "interpretation",
+            "objection",
+            "illustration",
+            "definition-use"
+          ]
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "object",
+        "role",
+        "quote",
+        "run"
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        },
+        {
+          "$ref": "#/$defs/object"
+        }
+      ]
+    },
+    {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        },
+        {
+          "$ref": "#/$defs/link"
+        }
+      ]
+    },
+    {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        },
+        {
+          "$ref": "#/$defs/occurrence"
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "record": {
+          "const": "report"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "record",
+        "title"
+      ]
+    }
+  ]
+}

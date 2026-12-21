@@ -28,7 +28,7 @@ def require(ok, msg):
 def ontology():
     s = (HERE.parent/'MIND_MAP_ONTOLOGY.md').read_text(encoding='utf-8-sig')
     obj, edge = [r['properties'] for r in schema['oneOf']]
-    groups = re.findall(r'^\| (\w+) \|', s.split('## 2.')[0], re.M)
+    groups = re.findall(r'^\| (\w+) \|', s.split('| Class | Objects |',1)[1].split('\n\n',1)[0], re.M)
     ops = re.search(r'`operation`: (.*)', s)
     require(set(groups)-{'Class'} == set(obj['class']['enum']), 'class vocabulary drift')
     require(set(s.split('## 2.')[1].split('```')[1].split()) == set(edge['type']['enum']), 'edge vocabulary drift')

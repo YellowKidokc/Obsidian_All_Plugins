@@ -1,0 +1,16 @@
+{
+  "01_CLAIMS": "- **Produces:** one claim record per load-bearing sentence: exact span, type, scope, depends_on, falsifier, test\n- **Method:** [[_METHOD/12_CLAIMS_METHOD|12_CLAIMS_METHOD]]",
+  "02_DEFINITIONS": "- **Produces:** every term the argument leans on and every premise it adds, with the paper's own wording\n- **Method:** [[_METHOD/13_DEFINITIONS_METHOD|13_DEFINITIONS_METHOD]]",
+  "03_PROOFS": "- **Produces:** each argued claim's steps exactly as the paper gives them, every premise used, every gap, circularity\n- **Method:** [[_METHOD/15_PROOFS_METHOD|15_PROOFS_METHOD]]",
+  "04_EVIDENCE": "- **Produces:** sources and evidence for and against each claim, each with the written inference that makes it bear\n- **Method:** [[_METHOD/11_SOURCES_METHOD|11_SOURCES_METHOD]], [[_METHOD/14_EVIDENCE_AND_TESTS_METHOD|14_EVIDENCE_AND_TESTS_METHOD]]",
+  "05_ADVERSARY": "- **Produces:** sharpened kill conditions with the cheapest test for each, and the strongest objections in the form a serious opponent would raise\n- **Method:** [[_METHOD/16_OBJECTIONS_METHOD|16_OBJECTIONS_METHOD]]",
+  "06_ORBITS": "- **Produces:** the six roles in the paper's own objects with a typed operator, the native boundary, an anchor analogy and where it breaks\n- **Method:** [[_METHOD/18_OPERATORS_AND_ORBITS_METHOD|18_OPERATORS_AND_ORBITS_METHOD]]",
+  "07_BRIDGES": "- **Produces:** what carries from the paper's domain into another, graded ISO/PART/CON/ANLG, with the strongest rival explanation\n- **Method:** [[_METHOD/17_BRIDGES_METHOD|17_BRIDGES_METHOD]]",
+  "08_AXIOMS": "- **Produces:** which axioms the paper supports, requires, extends or contradicts, its floating claims, and the direction of dependence\n- **Method:** [[_METHOD/17_BRIDGES_METHOD|17_BRIDGES_METHOD]]",
+  "09_FORMAL_SCOPE": "- **Produces:** at most five formal jobs ranked by value, countermodel or ablation first, each with what it would and would not prove\n- **Method:** [[_METHOD/15_PROOFS_METHOD|15_PROOFS_METHOD]]",
+  "10_REVIEW": "- **Produces:** held/broke/overstated/open per claim, MUST/SHOULD/MAY carryovers into the manuscript, cases for and against, an unsigned ballot\n- **Method:** [[_METHOD/03_REVIEW_AND_RULINGS_METHOD|03_REVIEW_AND_RULINGS_METHOD]], [[_METHOD/04_RELEASE_AND_MEDIA_METHOD|04_RELEASE_AND_MEDIA_METHOD]]",
+  "11_FORMAL": "- **Produces:** the doctoral-register paper built from the records\n- **Method:** [[_METHOD/00_FORMAL_METHOD|00_FORMAL_METHOD]]",
+  "12_PLAIN": "- **Produces:** the high-school register with [CLAIM] marks, the FAQ and the spoken version\n- **Method:** [[_METHOD/00_PLAIN_METHOD|00_PLAIN_METHOD]], [[_METHOD/19_FAQ_AND_SPOKEN_METHOD|19_FAQ_AND_SPOKEN_METHOD]]",
+  "13_MEQ": "- **Produces:** mapping of the paper's objects to the pinned equation, or NO_MATCH\n- **Method:** [[_METHOD/17_BRIDGES_METHOD|17_BRIDGES_METHOD]]",
+  "14_CONSILIENCE": "- **Produces:** whether three or more evidence lines converge independently on one exact claim\n- **Method:** [[_METHOD/14_EVIDENCE_AND_TESTS_METHOD|14_EVIDENCE_AND_TESTS_METHOD]]"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "ontology",
+  "name": "Ontology",
+  "version": "2.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Classify objects and trace evidence-backed relationships in hidden Markdown metadata.",
+  "author": "YellowKidokc",
+  "authorUrl": "https://github.com/YellowKidokc",
+  "isDesktopOnly": false
+}

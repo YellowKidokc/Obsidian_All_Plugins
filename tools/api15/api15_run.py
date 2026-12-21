@@ -22,7 +22,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import render_graph  # noqa: E402
+import render_graph
+sys.path.insert(0,str(HERE.parent / 'obsidian-suite'))
+from machine import SOURCE_RULE, normalize, footer
 
 # ---------- config ----------
 def load_env():
@@ -32,7 +34,7 @@ def load_env():
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.strip().strip('"'))
-load_env()
+if __name__=="__main__": load_env()
 KEY = os.environ.get("API15_KEY") or os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("OPENROUTER_API_KEY")
 BASE = os.environ.get("API15_BASE_URL", "https://api.deepseek.com/v1").rstrip("/")
 MODEL = os.environ.get("API15_MODEL", "deepseek-chat")
@@ -44,7 +46,9 @@ TEAM = ("You are part of David Lowe's research team working on the Theophysics f
         "Reply with JSON only, no prose outside the JSON.")
 
 VOCAB = """Vocabulary (use exactly these values):
-kind: claim | definition | question | answer | derivation | equation | source | verse | event | person | story | media | worldview
+domains: Foundational | Language | Reasoning | Architecture | Mathematics | Scripture | Evidence | Academic | Apologetics | Worldviews | Personal | Media | Historical | Review
+Use at least one domain. Preserve a boundary, purpose and regime where applicable. Law 9 moral conservation remains an analogy.
+kind: claim | definition | question | answer | derivation | equation | source | verse | event | person | story | media | worldview | environment | purpose | perspective | operator
 part (what job it does in the system): initial_condition | agent | state | boundary | operator | rule | conservation_law | observable
 tier (depth): 0 the one axiom (God is) | 1 first consequences | 2 presuppositions | 3 named premises and boundaries | 4 derived | 5 bridges and tests
 order (truth order): 0 God | 1 formal (logic+math) | 2 empirical | 3 historical | 4 personal
@@ -59,6 +63,7 @@ obstruction type: missing bridge | type mismatch | definitional conflict | scale
 def call(system, user, tries=3):
     if not KEY:
         sys.exit("No API key. Set API15_KEY (or DEEPSEEK_API_KEY / OPENROUTER_API_KEY), or put it in tools/api15/.env")
+    system += "\n" + SOURCE_RULE
     body = json.dumps({"model": MODEL, "temperature": 0.2,
                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode()
     last = None
@@ -68,7 +73,7 @@ def call(system, user, tries=3):
                                          headers={"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=300) as r:
                 txt = json.loads(r.read())["choices"][0]["message"]["content"]
-            return parse_json(txt)
+            return normalize(parse_json(txt))
         except (urllib.error.URLError, KeyError, ValueError, TimeoutError) as e:
             last = e
             time.sleep(3 * (i + 1))
@@ -112,7 +117,7 @@ One object = one id, even if it appears many times; each appearance is its own o
 Ids: "{prefix}.<short-kebab-slug>" built from the object's meaning (so the same thing gets the same id in other chunks).
 
 Return JSON:
-{{"objects":[{{"id":"","kind":"","t":"short title","claim":"one sentence, in the paper's terms","plain":"ninth-grade explanation without using the word itself","part":"","tier":0,"order":0,"domains":[""],"w":"unv","rcpt":"what in the paper backs it (proof name, verse, source) or empty"}}],
+{{"objects":[{{"id":"","kind":"","t":"short title","claim":"one sentence, in the paper's terms","plain":"ninth-grade explanation without using the word itself","part":"","tier":0,"order":0,"domains":[""],"w":"unv","regime":"within or change for operators","rcpt":"what in the paper backs it (proof name, verse, source) or empty"}}],
  "occurrences":[{{"object_id":"","paragraph_id":"P001","quote":"exact words from the paper","role":""}}]}}
 
 PARAGRAPHS:
@@ -126,7 +131,7 @@ def pass1b(objects, prefix):
 Return JSON {{"merge":{{"duplicate_id":"kept_id", ...}}}}. Only merge when they are truly the same claim or term. If none, return {{"merge":{{}}}}.
 
 {lst}"""
-    return call(TEAM, user).get("merge", {})
+    return call(TEAM, user)
 
 
 def pass2(paras, objects):
@@ -135,11 +140,11 @@ def pass2(paras, objects):
 
 PASS 2 RELATIONS. Using the inventory and the full paper, write every connection the paper makes or clearly implies.
 Direction: "from" needs/uses "to" (e.g. a theorem derived_from its premise; evidence supports a claim -> from=evidence, to=claim).
-Rules: quote the span that makes each connection. independently_confirms must say why the lines are independent. supports from a source must name the interpretation it relies on. If the two objects have different truth orders, fill crossing as "a -> b" and give the reason in why.
+Rules: quote the span that makes each connection. independently_confirms must say why the lines are independent. supports from a source must name the interpretation it relies on. If the two objects have different truth orders, fill crossing as "a -> b" and give the reason in why. Supply separate independence_basis and interpretation fields. Law 9 moral conservation remains analogy until symmetry is named.
 Connections you think SHOULD exist but the paper does not make go in proposed_by_model, never in edges.
 
 Return JSON:
-{{"edges":[{{"from":"","to":"","type":"","why":"one sentence","quote":"","operation":"","crossing":""}}],
+{{"edges":[{{"from":"","to":"","type":"","why":"one sentence","quote":"","operation":"","crossing":"","independence_basis":"","interpretation":""}}],
  "proposed_by_model":[{{"from":"","to":"","type":"","why":""}}]}}
 
 INVENTORY:
@@ -179,12 +184,14 @@ PAPER:
 
 
 # ---------- assembly ----------
-def run(paper, out_dir=None):
+def run(paper, out_dir=None, text=None, label=None):
     paper = Path(paper)
-    md = paper.read_text(encoding="utf-8")
+    md = text if text is not None else paper.read_text(encoding="utf-8")
     title = re.search(r"^#\s+(.+)$", md, re.M)
     prefix = re.sub(r"[^A-Za-z0-9]+", "", paper.stem.split("_")[0])[:10] or "P"
+    prefix = label or prefix
     paras = paragraphs(md)
+    if not paras: raise ValueError("Empty paper")
     day = datetime.date.today().isoformat()
     tag = re.sub(r"[^A-Za-z0-9.-]+", "-", MODEL).upper()
     out = Path(out_dir) if out_dir else paper.parent / "02_API" / f"API_15_CONNECTION_MAP__{tag}_{day}"
@@ -200,7 +207,10 @@ def run(paper, out_dir=None):
         for o in r.get("objects", []):
             objects.setdefault(o["id"], o)
         occ += r.get("occurrences", [])
-    merge = pass1b(list(objects.values()), prefix) if len(objects) > 1 else {}
+    merge_result = pass1b(list(objects.values()), prefix) if len(objects)>1 else {}
+    merge=merge_result.get("merge",{})
+    if any(k not in objects or v not in objects or v in merge for k,v in merge.items()):
+        raise ValueError("Unresolved merge. Inspect inventory.")
     for dup, keep in merge.items():
         if dup in objects and keep in objects and dup != keep:
             objects.pop(dup)
@@ -217,6 +227,9 @@ def run(paper, out_dir=None):
     r3 = pass3(paras, objs, edges)
     print("pass 3: self-check done")
 
+    sources=[src for part in [*res,merge_result,r2,r3] for src in part.get("sources",[])]
+    for o in objs+occ+edges:
+        o.update(layer="api",promoted_by=None,promoted_date=None)
     roles = {}
     for o in occ:
         roles.setdefault(o.get("object_id"), Counter())[o.get("role", "")] += 1
@@ -237,6 +250,8 @@ def run(paper, out_dir=None):
                       "paper": paper.name, "model": MODEL, "date": day},
              "nodes": nodes, "edges": edges}
 
+    graph['sources']=sources
+    normalize(graph)
     def w(name, data):
         (out / name).write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     w("objects.json", objs); w("occurrences.json", occ); w("edges.json", edges)
@@ -251,7 +266,7 @@ def run(paper, out_dir=None):
           "## Contradictions", *[f"- {x.get('a')} vs {x.get('b')} (declared: {x.get('declared_in_paper')}): {x.get('note')}" for x in r3.get("contradictions", [])], "",
           "## Load-bearing weak points", *[f"- {x.get('id')}: {x.get('why')}" for x in r3.get("load_bearing_weak_points", [])], "",
           "## Anything the model wanted to say", r3.get("anything_to_say_about_this_system", ""), ""]
-    (out / "selfcheck.md").write_text("\n".join(sc), encoding="utf-8")
+    (out / "selfcheck.md").write_text("\n".join(sc)+footer(dict(graph,occurrences=occ,selfcheck=r3)), encoding="utf-8")
     html = render_graph.render(out / "graph.json", out / "CLASSIFICATION_GRAPH.html")
     print("done:", html)
 

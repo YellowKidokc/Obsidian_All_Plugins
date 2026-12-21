@@ -1,0 +1,2 @@
+# Quantum Paper
+Launch Quantum Paper.bat. Register an original Markdown file inside a vault, select it and choose Show here too. Choose another folder inside a registered or new existing vault. Both entries open the same original. A membership appears in the registry rather than making a filesystem copy. This launcher exposes no move or save operation. The bundled upstream web app and prototype are retained for reference. Do not run their write-enabled modes against a live library.
