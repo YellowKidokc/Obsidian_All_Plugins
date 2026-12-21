@@ -1,0 +1,13 @@
+.semantic-run-progress {
+  position: fixed; z-index: var(--layer-notice, 1000); right: 16px; bottom: 42px;
+  width: min(350px, 90vw); padding: 16px; border-radius: 12px;
+  background: var(--background-primary); color: var(--text-normal);
+  box-shadow: var(--shadow-l); border: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-small); line-height: 1.65;
+}
+.semantic-run-progress > div:first-child {display:flex; gap:10px; align-items:center}
+.semantic-run-progress small {margin-left:auto}
+.semantic-run-progress .semantic-note {overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--text-muted); margin:6px 0}
+.semantic-run-progress > strong {color:var(--text-accent); overflow-wrap:anywhere}
+.semantic-run-progress progress {display:block; width:100%; margin:10px 0; accent-color:var(--interactive-accent)}
+.semantic-run-progress > button {margin-top:12px}

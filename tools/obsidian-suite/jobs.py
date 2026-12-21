@@ -47,7 +47,8 @@ def manuscript(path):
 def request(key,model,system,prompt):
     import urllib.request
     if not key: raise ValueError('Set the DeepSeek key in the plugin settings or DEEPSEEK_API_KEY')
-    body=json.dumps(dict(model=model,temperature=0.2,response_format={'type':'json_object'},
+    system+='\nReturn only valid, compact JSON. Keep reports below 1400 words. Use short literal manuscript quotes. Never quote earlier summaries as evidence.'
+    body=json.dumps(dict(model=model,temperature=0.1,max_tokens=8192,response_format={'type':'json_object'},
         messages=[dict(role='system',content=system),dict(role='user',content=prompt)])).encode()
     req=urllib.request.Request('https://api.deepseek.com/v1/chat/completions',data=body,
         headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
@@ -158,7 +159,7 @@ def run(root,cfg,send=request):
         if ismap:
             import api15_run as api
             api.MODEL=model
-            api.WORKERS=2
+            api.WORKERS=1
             api.call=lambda system,user:normalize(send(key,model,system+'\n'+SOURCE_RULE,user))
             api.run(active,folder,text=text,label='P'+sha(next(iter(docs)))[:10])
             result=folder/'graph.json'

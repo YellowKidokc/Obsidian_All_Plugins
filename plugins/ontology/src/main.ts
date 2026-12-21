@@ -1,3 +1,4 @@
+import { paperSlots,seriesSlots } from './slots';
 import { registerTraces } from './trace';
 /**
  * Ontology
@@ -123,13 +124,13 @@ export default class OntologyPlugin extends Plugin {
           error => new Notice(String(error)));
       } else new Notice('Open a Markdown note first.');
     };
-    runNote.forFile = (target: TFile, dispatch: () => unknown) => {
+    runNote.forFile = (target: TFile, dispatch: () => unknown, progress?: (s:string)=>void) => {
       if (pending) throw Error('Command already dispatching');
       let completion: Promise<unknown> | undefined;
       pending = () => {
         const file = target;
         pending = undefined;
-        completion = Promise.resolve(this.runWhole(file,true));
+        completion = Promise.resolve(this.runWhole(file,true,progress));
       };
       try { dispatch(); }
       finally { pending = undefined; }
@@ -519,7 +520,7 @@ export default class OntologyPlugin extends Plugin {
     return JSON.parse(data.slice(data.indexOf('\n')+1,data.lastIndexOf('\n')));
   }
 
-  async runWhole(file: TFile | null, quiet=false): Promise<void | string> {
+  async runWhole(file: TFile | null, quiet=false,progress:(s:string)=>void=()=>{}): Promise<void | string> {
     if (!file || file.path.startsWith('Ontology Records/') || file.extension !== 'md') { if(quiet)throw Error('Invalid paper'); new Notice('Open a Markdown paper first.'); return; }
     if (this.running || this.stopped) { if(quiet)throw Error('A paper is already running'); new Notice('A paper is already running.'); return; }
     this.running = true;
@@ -530,6 +531,7 @@ export default class OntologyPlugin extends Plugin {
       const raw = await this.app.vault.read(file);
       if(!raw.trim()) throw new Error("Empty paper");
       const s = migrateSettings(JSON.parse(JSON.stringify(this.settings)));
+      if(s.seriesTasks.trim()&&!s.seriesContext.trim())s.seriesContext='Only this paper is available. Leave comparisons to other papers open.';
       const ai = new AIClassifier(s, new PromptManager(s));
       const profile=s.providers[s.provider];
       const baseKey=await digest(JSON.stringify([3,cleanSource(raw),s.provider,profile.model,profile.endpoint,
@@ -543,6 +545,12 @@ export default class OntologyPlugin extends Plugin {
       if(await adapter.exists(legacy)){
         const previous=await this.readRecord(legacy);
         if(!previous.path || previous.path===path)key=baseKey;
+      }
+      const prevPath=root+'/'+key.slice(0,2)+'/'+key+'.md';
+      if(await adapter.exists(prevPath)){
+        const prev=await this.readRecord(prevPath);
+        if(!prev.tags && prev.calls?.length && prev.path===path && prev.sourceHash===await digest(cleanSource(raw)))
+          key=await digest(JSON.stringify([key,'literal-spans-1']));
       }
       const folder=root+'/'+key.slice(0,2), location=folder+'/'+key+'.md';
       const check=()=>{if(this.cancelled||this.stopped)throw new Error('Run stopped. No further requests.');};
@@ -572,6 +580,8 @@ export default class OntologyPlugin extends Plugin {
       await this.registry();
       for(const dir of [root,folder]) if(!await adapter.exists(dir)) await adapter.mkdir(dir);
       let started = false;
+      const total=4+[s.paperTasks,s.seriesTasks].flatMap(v=>v.split('\n')).filter(v=>v.trim()).length;
+      let current=0;
       const result = await runPaper(raw,path,s,async prompt=>{
         check();
         if(!started){
@@ -579,6 +589,8 @@ export default class OntologyPlugin extends Plugin {
           started=true;
         }
         check();
+        const stage=['First reading','Claims','Inquiry','Classification',...paperSlots.filter((_,i)=>s.paperTasks.split('\n')[i]?.trim()).map(t=>t[0]),...seriesSlots.filter((_,i)=>s.seriesTasks.split('\n')[i]?.trim()).map(t=>t[0])][current++];
+        progress('Ontology '+current+'/'+total+' · '+stage);
         const answer=await ai.complete(prompt,8192);
         return answer;
       },async (record:any)=>{

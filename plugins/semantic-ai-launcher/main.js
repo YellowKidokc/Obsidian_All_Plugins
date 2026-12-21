@@ -55,7 +55,50 @@ module.exports=class Launcher extends Plugin {
     }
   }
 
-  onunload(){this.stopped=true}
+  onunload(){this.stopped=true;this.panel?.remove()}
+
+  progress(stop){
+    if(typeof document==='undefined')return
+    this.panel?.remove()
+    const panel=this.panel=document.body.createDiv({cls:'semantic-run-progress'})
+    panel.setAttribute('role','region')
+    panel.setAttribute('aria-label','Semantic AI progress')
+    const header=panel.createDiv()
+    header.createEl('strong',{text:'Semantic AI'})
+    const time=header.createEl('small')
+    const hide=header.createEl('button',{text:'Hide'})
+    hide.onclick=()=>panel.hide()
+    const note=panel.createDiv({cls:'semantic-note'})
+    const step=panel.createEl('strong')
+    const bar=panel.createEl('progress')
+    const rows=new Map()
+    const list=panel.createDiv()
+    const cancel=panel.createEl('button',{text:'Stop after this tool'})
+    cancel.onclick=()=>{stop();cancel.setText('Stopping after current tool…');cancel.disabled=true}
+    const start=Date.now()
+    const clock=setInterval(()=>{
+      const sec=Math.floor((Date.now()-start)/1000)
+      time.setText(Math.floor(sec/60)+'m '+sec%60+'s')
+    },1000)
+    return {
+      begin:(file,i,total,plan)=>{
+        note.setText(i+'/'+total+'  ·  '+file.name)
+        note.title=file.path
+        list.empty()
+        rows.clear()
+        for(const [,label] of plan)rows.set(label,list.createDiv({text:label+' · queued'}))
+      },
+      update:(label,message)=>{
+        step.setText(message)
+        const m=message.match(/(\d+)\/(\d+)/)
+        if(m){bar.max=Number(m[2]);bar.value=Number(m[1])-1}
+        else bar.removeAttribute('value')
+        rows.get(label)?.setText(label+' · running')
+      },
+      done:(label,state)=>rows.get(label)?.setText(label+' · '+state),
+      close:()=>{clearInterval(clock);panel.remove()}
+    }
+  }
 
   command(id){
     const manager=this.app.commands
@@ -74,7 +117,7 @@ module.exports=class Launcher extends Plugin {
       for(const [id,name] of [all,...tools]){
         if(id==='paper-api')sub.addSeparator()
         const unavailable=id!=='all'&&!this.command(id)
-        sub.addItem(item=>item.setTitle(name).setDisabled(!!this.busy||unavailable)
+        sub.addItem(item=>item.setTitle(this.busy&&id==='all'?'Show progress':name).setDisabled((!!this.busy&&id!=='all')||unavailable)
           .onClick(()=>this.run(id,file)))
       }
     })
@@ -96,11 +139,13 @@ module.exports=class Launcher extends Plugin {
   }
 
   async run(choice,target){
-    if(this.busy||this.stopped)return
+    if(this.busy){this.panel?.show();return}
+    if(this.stopped)return
     this.busy=true
     const results=new Map(),errors=[]
-    let status,stop=false
+    let status,progress,stop=false
     const count=(label,state)=>{
+      progress?.done(label,state)
       const key=label+' — '+state
       results.set(key,(results.get(key)||0)+1)
     }
@@ -116,15 +161,22 @@ module.exports=class Launcher extends Plugin {
       const paths=new Map(files.map(f=>[f,f.path]))
       const allowed=new Set(plan.filter(t=>this.command(t[0])).map(t=>t[0]))
       if(allowed.size&&(folder||allowed.has(series[0]))&&!await this.confirm(files,plan,candidates.length-files.length))return
+      progress=this.progress(()=>{stop=true})
       if(this.addStatusBarItem){
         status=this.addStatusBarItem()
-        status.setAttribute('title','Click to stop after the current tool')
-        status.onclick=()=>{stop=true;status.setText('Stopping Semantic AI…')}
+        status.setAttribute('title','Show Semantic AI progress')
+        status.onclick=()=>this.panel?.show()
       }
       let index=0
       const invoke=async([id,label],file)=>{
         if(this.stopped||stop)return
         status?.setText(`Semantic AI · ${index}/${files.length} · ${label}`)
+        const show=message=>{
+          this.currentStep=message
+          progress?.update(label,message)
+          status?.setText('Semantic AI · '+message)
+        }
+        show(label+' · checking saved work')
         const cmd=this.command(id)
         if(!cmd||!allowed.has(id)){count(label,'skipped (disabled, missing or outdated)');return}
         try{
@@ -135,7 +187,7 @@ module.exports=class Launcher extends Plugin {
           if(this.stopped||stop)return
           // Obsidian returns a dispatch boolean. The registered callback supplies the
           // actual completion promise and binds the file for this synchronous dispatch.
-          const state=await cmd.callback.forFile(file,()=>this.app.commands.executeCommandById(id+':run-on-note'))
+          const state=await cmd.callback.forFile(file,()=>this.app.commands.executeCommandById(id+':run-on-note'),show)
           count(label,state||'completed')
         }catch(e){
           count(label,'failed')
@@ -146,6 +198,7 @@ module.exports=class Launcher extends Plugin {
       for(const file of files){
         if(this.stopped||stop)break
         index++
+        progress?.begin(file,index,files.length,plan)
         for(const tool of plan)if(tool!==series)await invoke(tool,file)
       }
       if(plan.includes(series)&&!stop){
@@ -158,8 +211,8 @@ module.exports=class Launcher extends Plugin {
         }
         if(!groups.size)count(series[1],allowed.has(series[0])?'skipped (no numbered manuscript)':'skipped (disabled, missing or outdated)')
       }
-      if(!this.stopped)new Notice([(stop?'Stopped · ':'Semantic AI · ')+files.length+(files.length===1?' note':' notes'),...[...results].map(([k,n])=>k+' × '+n),...errors].join('\n'),18000)
+      if(!this.stopped)new Notice(this.lastSummary=[(stop?'Stopped · ':'Semantic AI · ')+files.length+(files.length===1?' note':' notes'),...[...results].map(([k,n])=>k+' × '+n),...errors].join('\n'),18000)
     }catch(e){new Notice('Semantic AI · '+e.message,10000)}
-    finally{status?.remove();this.busy=false}
+    finally{progress?.close();status?.remove();this.currentStep=null;this.busy=false}
   }
 }

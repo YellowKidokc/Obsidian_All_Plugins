@@ -37,6 +37,8 @@ export async function digest(source:string) {
 export async function runPaper(raw:string, path:string, s:OntologySettings,
   complete:(prompt:string)=>Promise<string>, save:(record:unknown)=>Promise<void>) {
   const source = cleanSource(raw);
+  const lines=source.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const passages=Object.fromEntries(lines.map((line,i)=>['L'+(i+1),line]));
   const paper = tasks(s.paperTasks,paperSlots), series = tasks(s.seriesTasks,seriesSlots);
   check(!series.length || text(s.seriesContext),'add Series context first');
   check(text(source) && text(s.plainQuestions),'empty source or first questions');
@@ -55,12 +57,17 @@ export async function runPaper(raw:string, path:string, s:OntologySettings,
     return answer;
   }
   async function structured(stage:string,task:string,context:unknown) {
-    const reply = await ask(stage,task+' Return only valid JSON.',context);
-    return JSON.parse(reply.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
+    const guide=' Return raw JSON only. Use only the supplied source for quotations. Every quote field must be an exact passage key such as L12, selecting a supporting line from the passages dictionary. Never quote the prior summary. Use concise unique labels and preserve labels exactly across steps. If no new evidence exists leave the respective arrays empty.';
+    const reply=await ask(stage,task+guide,{...context as object,passages});
+    const value=JSON.parse(reply.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''),(field,v)=>{
+      if(field==='quote' && typeof v==='string' && Object.prototype.hasOwnProperty.call(passages,v))return passages[v];
+      return v;
+    });
+    return value;
   }
   const first = await ask('First reading',s.plainQuestions,{});
   const claims = await structured('Claims',
-    'Separate independently testable claims and open questions. Preserve uncertainty and whole sentences. Do not infer actions from intentions. Return an array of {label,quote} with unique descriptive labels and exact continuous source quotes. Include distinct objects needed to trace reasoning. Do not duplicate an observation.',{first});
+    'Identify the main load-bearing claims first, with short stable labels. Separate independently testable claims and open questions. Preserve uncertainty and whole sentences. Do not infer actions from intentions. Return an array of {label,quote} with unique descriptive labels and exact continuous source quotes. Include distinct objects needed to trace reasoning. Do not duplicate an observation. Keep the initial graph to 12 central entries for this pass. Subsequent passes can add others.',{first});
   check(Array.isArray(claims) && claims.length,'no objects');
   const labels = new Set<string>();
   for(const c of claims) {
@@ -77,6 +84,7 @@ export async function runPaper(raw:string, path:string, s:OntologySettings,
   check(Array.isArray(graph?.objects) && graph.objects.length===claims.length && Array.isArray(graph.edges),'incomplete graph');
   for (const task of paper) {
     const proposal=await structured(task.id,task.prompt+
+      ' Every new object requires {label,quote,answers:[null,null,null,null],kind,uses:[],term,plain,classes:[],domains:[],orders:[],status,review}. Use kind claim, definition, question, answer, derivation, equation, source, verse, event, person, story, media or worldview. Use status open if uncertain. Use nonempty review text. Use only ID strings from supplied classes and domains or empty arrays. For definitions omit the defined word from plain. Edges require {from,to,predicate,quote,reason,operation,crossing} with exact existing or new labels. No self-links. Only API_12 and API_13 can update existing objects. Do not force relationships. '+
       ' Return {objects:[],edges:[],updates:[]}. For NEW objects include label, verbatim quote, answers (the four inquiry responses or nulls), kind, uses, term, plain, classes, domains, orders, status and review. Use the supplied graph format. For edges use from/to labels, predicate, reason, verbatim quote, operation, crossing explanation, independence for independently_confirms, interpretation for supports. Use updates [{label,plain}] for API_12 or [{label,orders,law}] for API_13. Do not duplicate existing objects or edges.',
       {claims,inquiry,graph,categories,domains,operations});
     check(Array.isArray(proposal?.objects)&&Array.isArray(proposal.edges)&&Array.isArray(proposal.updates),'invalid '+task.id);

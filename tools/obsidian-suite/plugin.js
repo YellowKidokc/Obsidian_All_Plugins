@@ -217,13 +217,13 @@ export default class Suite extends Plugin {
             error => new Notice(String(error)));
         } else new Notice('Open a Markdown note first.');
       };
-      runNote.forFile = (target, dispatch) => {
+      runNote.forFile = (target, dispatch, progress) => {
         if (pending) throw Error('Command already dispatching');
         let completion;
         pending = () => {
           const file = target;
           pending = undefined;
-          completion = Promise.resolve(this.run(this.mode,"missing",file,true));
+          completion = Promise.resolve(this.run(this.mode,"missing",file,true,progress));
         };
         try { dispatch(); }
         finally { pending = undefined; }
@@ -241,7 +241,7 @@ export default class Suite extends Plugin {
     cmd('cancel','Stop current job',()=>{if(this.worker&&!this.local)this.worker.kill()})
   }
   onunload(){if(this.worker&&!this.local)this.worker.kill()}
-  async run(mode,slot,file,quiet=false){
+  async run(mode,slot,file,quiet=false,progress=()=>{}){
     if(this.busy){if(quiet)throw Error('Job already running');new Notice('A job is already running.');return}
     const root=this.app.vault.adapter.getBasePath()
     const local=['refresh','publish'].includes(mode)
@@ -259,7 +259,7 @@ export default class Suite extends Plugin {
             const script=join(root,this.manifest.dir,'engine','jobs.py')
             const child=this.worker=spawn(exe,[...(exe==='py'?['-3']:[]),'-I','-S','-B','-X','utf8','-u',script],{windowsHide:true,env,shell:false})
             let err='',last=''
-            child.stdout.on('data',b=>{last=b.toString().trim().split('\n').pop();note.setMessage(last)})
+            child.stdout.on('data',b=>{last=b.toString().trim().split('\n').pop();note.setMessage(last);progress(last)})
             child.stderr.on('data',b=>err=(err+b).slice(-650))
             child.on('error',reject)
             child.stdin.on('error',()=>{})

@@ -28,9 +28,6 @@ __export(main_exports, {
 });
 module.exports = __toCommonJS(main_exports);
 
-// src/trace.ts
-var import_obsidian = require("obsidian");
-
 // src/slots.ts
 var paperSlots = [
   ["API_01_CLAIMS", "Reasoning claims, premises and conclusions", "depends_on presupposes"],
@@ -58,6 +55,9 @@ var seriesSlots = [
   ["SAPI_QUESTIONS", "Map every question to answers or mark unanswered"]
 ];
 var operations = ["derivation", "investigation", "convergence", "inversion", "uniqueness"];
+
+// src/trace.ts
+var import_obsidian = require("obsidian");
 
 // src/providers/providers.ts
 var PROVIDERS = {
@@ -1294,6 +1294,8 @@ async function digest(source) {
 async function runPaper(raw, path, s, complete, save) {
   var _a, _b, _c, _d;
   const source = cleanSource(raw);
+  const lines = source.split(/\r?\n/).map((s2) => s2.trim()).filter(Boolean);
+  const passages = Object.fromEntries(lines.map((line, i) => ["L" + (i + 1), line]));
   const paper = tasks(s.paperTasks, paperSlots), series = tasks(s.seriesTasks, seriesSlots);
   check(!series.length || text(s.seriesContext), "add Series context first");
   check(text(source) && text(s.plainQuestions), "empty source or first questions");
@@ -1311,13 +1313,19 @@ async function runPaper(raw, path, s, complete, save) {
     return answer;
   }
   async function structured(stage, task, context) {
-    const reply = await ask(stage, task + " Return only valid JSON.", context);
-    return JSON.parse(reply.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ""));
+    const guide = " Return raw JSON only. Use only the supplied source for quotations. Every quote field must be an exact passage key such as L12, selecting a supporting line from the passages dictionary. Never quote the prior summary. Use concise unique labels and preserve labels exactly across steps. If no new evidence exists leave the respective arrays empty.";
+    const reply = await ask(stage, task + guide, { ...context, passages });
+    const value = JSON.parse(reply.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ""), (field, v) => {
+      if (field === "quote" && typeof v === "string" && Object.prototype.hasOwnProperty.call(passages, v))
+        return passages[v];
+      return v;
+    });
+    return value;
   }
   const first = await ask("First reading", s.plainQuestions, {});
   const claims = await structured(
     "Claims",
-    "Separate independently testable claims and open questions. Preserve uncertainty and whole sentences. Do not infer actions from intentions. Return an array of {label,quote} with unique descriptive labels and exact continuous source quotes. Include distinct objects needed to trace reasoning. Do not duplicate an observation.",
+    "Identify the main load-bearing claims first, with short stable labels. Separate independently testable claims and open questions. Preserve uncertainty and whole sentences. Do not infer actions from intentions. Return an array of {label,quote} with unique descriptive labels and exact continuous source quotes. Include distinct objects needed to trace reasoning. Do not duplicate an observation. Keep the initial graph to 12 central entries for this pass. Subsequent passes can add others.",
     { first }
   );
   check(Array.isArray(claims) && claims.length, "no objects");
@@ -1342,7 +1350,7 @@ async function runPaper(raw, path, s, complete, save) {
   for (const task of paper) {
     const proposal = await structured(
       task.id,
-      task.prompt + " Return {objects:[],edges:[],updates:[]}. For NEW objects include label, verbatim quote, answers (the four inquiry responses or nulls), kind, uses, term, plain, classes, domains, orders, status and review. Use the supplied graph format. For edges use from/to labels, predicate, reason, verbatim quote, operation, crossing explanation, independence for independently_confirms, interpretation for supports. Use updates [{label,plain}] for API_12 or [{label,orders,law}] for API_13. Do not duplicate existing objects or edges.",
+      task.prompt + " Every new object requires {label,quote,answers:[null,null,null,null],kind,uses:[],term,plain,classes:[],domains:[],orders:[],status,review}. Use kind claim, definition, question, answer, derivation, equation, source, verse, event, person, story, media or worldview. Use status open if uncertain. Use nonempty review text. Use only ID strings from supplied classes and domains or empty arrays. For definitions omit the defined word from plain. Edges require {from,to,predicate,quote,reason,operation,crossing} with exact existing or new labels. No self-links. Only API_12 and API_13 can update existing objects. Do not force relationships.  Return {objects:[],edges:[],updates:[]}. For NEW objects include label, verbatim quote, answers (the four inquiry responses or nulls), kind, uses, term, plain, classes, domains, orders, status and review. Use the supplied graph format. For edges use from/to labels, predicate, reason, verbatim quote, operation, crossing explanation, independence for independently_confirms, interpretation for supports. Use updates [{label,plain}] for API_12 or [{label,orders,law}] for API_13. Do not duplicate existing objects or edges.",
       { claims, inquiry, graph, categories, domains, operations }
     );
     check(Array.isArray(proposal == null ? void 0 : proposal.objects) && Array.isArray(proposal.edges) && Array.isArray(proposal.updates), "invalid " + task.id);
@@ -6086,14 +6094,14 @@ var OntologyPlugin = class extends import_obsidian12.Plugin {
       } else
         new import_obsidian12.Notice("Open a Markdown note first.");
     };
-    runNote.forFile = (target, dispatch) => {
+    runNote.forFile = (target, dispatch, progress) => {
       if (pending)
         throw Error("Command already dispatching");
       let completion;
       pending = () => {
         const file = target;
         pending = void 0;
-        completion = Promise.resolve(this.runWhole(file, true));
+        completion = Promise.resolve(this.runWhole(file, true, progress));
       };
       try {
         dispatch();
@@ -6432,7 +6440,9 @@ ${typeBreakdown}`,
     const data = await this.app.vault.adapter.read(path);
     return JSON.parse(data.slice(data.indexOf("\n") + 1, data.lastIndexOf("\n")));
   }
-  async runWhole(file, quiet = false) {
+  async runWhole(file, quiet = false, progress = () => {
+  }) {
+    var _a;
     if (!file || file.path.startsWith("Ontology Records/") || file.extension !== "md") {
       if (quiet)
         throw Error("Invalid paper");
@@ -6456,6 +6466,8 @@ ${typeBreakdown}`,
       if (!raw.trim())
         throw new Error("Empty paper");
       const s = migrateSettings(JSON.parse(JSON.stringify(this.settings)));
+      if (s.seriesTasks.trim() && !s.seriesContext.trim())
+        s.seriesContext = "Only this paper is available. Leave comparisons to other papers open.";
       const ai = new AIClassifier(s, new PromptManager(s));
       const profile = s.providers[s.provider];
       const baseKey = await digest(JSON.stringify([
@@ -6484,6 +6496,12 @@ ${typeBreakdown}`,
         if (!previous.path || previous.path === path)
           key = baseKey;
       }
+      const prevPath = root + "/" + key.slice(0, 2) + "/" + key + ".md";
+      if (await adapter.exists(prevPath)) {
+        const prev = await this.readRecord(prevPath);
+        if (!prev.tags && ((_a = prev.calls) == null ? void 0 : _a.length) && prev.path === path && prev.sourceHash === await digest(cleanSource(raw)))
+          key = await digest(JSON.stringify([key, "literal-spans-1"]));
+      }
       const folder = root + "/" + key.slice(0, 2), location = folder + "/" + key + ".md";
       const check2 = () => {
         if (this.cancelled || this.stopped)
@@ -6498,8 +6516,8 @@ ${typeBreakdown}`,
           if (!compact.length)
             throw Error("No ontology labels returned");
           if (parseTags(raw).some(({ tag }) => {
-            var _a;
-            return ((_a = tag.metadata) == null ? void 0 : _a.record) === location && tag.uuid === compact[0].metadata.run;
+            var _a2;
+            return ((_a2 = tag.metadata) == null ? void 0 : _a2.record) === location && tag.uuid === compact[0].metadata.run;
           }))
             return;
           await writeTags(this.app.vault, file, compact, true, raw);
@@ -6528,6 +6546,8 @@ ${typeBreakdown}`,
         if (!await adapter.exists(dir))
           await adapter.mkdir(dir);
       let started = false;
+      const total = 4 + [s.paperTasks, s.seriesTasks].flatMap((v) => v.split("\n")).filter((v) => v.trim()).length;
+      let current = 0;
       const result = await runPaper(raw, path, s, async (prompt) => {
         check2();
         if (!started) {
@@ -6535,6 +6555,14 @@ ${typeBreakdown}`,
           started = true;
         }
         check2();
+        const stage = ["First reading", "Claims", "Inquiry", "Classification", ...paperSlots.filter((_, i) => {
+          var _a2;
+          return (_a2 = s.paperTasks.split("\n")[i]) == null ? void 0 : _a2.trim();
+        }).map((t) => t[0]), ...seriesSlots.filter((_, i) => {
+          var _a2;
+          return (_a2 = s.seriesTasks.split("\n")[i]) == null ? void 0 : _a2.trim();
+        }).map((t) => t[0])][current++];
+        progress("Ontology " + current + "/" + total + " \xB7 " + stage);
         const answer = await ai.complete(prompt, 8192);
         return answer;
       }, async (record) => {
