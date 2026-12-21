@@ -266,6 +266,21 @@ export default class Suite extends Plugin {
             child.on('close',code=>code===0?resolve(last):reject(Error(err||'Stopped')))
             child.stdin.end(JSON.stringify(cfg))
           })
+          // SMB may not emit file notifications for a Python worker's writes.
+          const adapter=this.app.vault.adapter
+          if(adapter.reconcileInternalFile && (mode==='paper'||mode==='annotate')){
+            try{
+              const dir=(file.parent?.isRoot()?'':file.parent.path+'/')+'02_API'
+              if(mode==='annotate'){
+                const folder=dir+'/Reading Copies'
+                for(const path of (await adapter.list(folder)).files)
+                  if(path.endsWith('.md')&&path.startsWith(folder+'/'+file.basename+' - Annotated'))await adapter.reconcileInternalFile(path)
+              }else{
+                for(const path of (await adapter.list(dir)).folders)
+                  if(path.startsWith(dir+'/API_')&&!this.app.vault.getAbstractFileByPath(path))await adapter.reconcileInternalFile(path)
+              }
+            }catch{progress('Files saved. Refresh the file explorer to see them.')}
+          }
           if(quiet&&mode==='annotate')return msg
           if(quiet)return /^0 slots completed/.test(msg)?'already current':'completed'
           new Notice(msg,10000)

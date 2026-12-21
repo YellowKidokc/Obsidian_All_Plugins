@@ -160,8 +160,29 @@ def run(root,cfg,send=request):
             import api15_run as api
             api.MODEL=model
             api.WORKERS=1
-            api.call=lambda system,user:normalize(send(key,model,system+'\n'+SOURCE_RULE,user))
-            api.run(active,folder,text=text,label='P'+sha(next(iter(docs)))[:10])
+            def map_request(system,user):
+                # A stopped long map can resume exact successful calls without resending the paper.
+                system+='\n'+SOURCE_RULE+'\nEvery object returned at the top level must include sources: [] when no external sources were used.'
+                keyhash=sha(json.dumps([fingerprint,model,system,user],ensure_ascii=False))
+                item='part-'+keyhash+'.json'
+                if choice=='missing':
+                    for prev in dest.glob('API_15_CONNECTION_MAP__*/'+item):
+                        if prev.is_symlink() or not prev.resolve().is_relative_to(dest):continue
+                        cached=load(prev)
+                        if cached['hash']==sha(json.dumps(cached['value'],sort_keys=True)):
+                            return cached['value']
+                reply=send(key,model,system,user)
+                if isinstance(reply,dict) and 'sources' not in reply:
+                    print('15/16 Map · requesting omitted source list',flush=True)
+                    supplement=normalize(send(key,model,SOURCE_RULE+' Return only a JSON object with a sources array. Do not infer citations.', 'Identify the outside sources explicitly used in this JSON result. If none, return {"sources":[]}.\n'+json.dumps(reply,ensure_ascii=False)))
+                    reply['sources']=supplement['sources']
+                    reply['sources_recovered_separately']=True
+                outcome=normalize(reply)
+                marker=folder/item
+                if not marker.exists():save(marker,dict(hash=sha(json.dumps(outcome,sort_keys=True)),value=outcome))
+                return outcome
+            api.call=map_request
+            api.run(active,folder,text=text,label='P'+sha(next(iter(docs)))[:10],chunk_size=1900)
             result=folder/'graph.json'
             output=folder/'selfcheck.md'
         else:

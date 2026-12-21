@@ -116,8 +116,8 @@ PASS 1 INVENTORY. Below are numbered paragraphs from one paper. List every objec
 One object = one id, even if it appears many times; each appearance is its own occurrence with its own role.
 Ids: "{prefix}.<short-kebab-slug>" built from the object's meaning (so the same thing gets the same id in other chunks).
 
-Return JSON:
-{{"objects":[{{"id":"","kind":"","t":"short title","claim":"one sentence, in the paper's terms","plain":"ninth-grade explanation without using the word itself","part":"","tier":0,"order":0,"domains":[""],"w":"unv","regime":"within or change for operators","rcpt":"what in the paper backs it (proof name, verse, source) or empty"}}],
+Return JSON including a top-level sources array (empty if none). Use short quotes and concise claims and explanations.
+{{"sources": [], "objects":[{{"id":"","kind":"","t":"short title","claim":"one sentence, in the paper's terms","plain":"ninth-grade explanation without using the word itself","part":"","tier":0,"order":0,"domains":[""],"w":"unv","regime":"within or change for operators","rcpt":"what in the paper backs it (proof name, verse, source) or empty"}}],
  "occurrences":[{{"object_id":"","paragraph_id":"P001","quote":"exact words from the paper","role":""}}]}}
 
 PARAGRAPHS:
@@ -128,13 +128,13 @@ PARAGRAPHS:
 def pass1b(objects, prefix):
     lst = "\n".join(f"{o['id']} | {o.get('t','')} | {o.get('claim','')}" for o in objects)
     user = f"""PASS 1b MERGE. These objects were listed from different parts of one paper. Some name the same thing in different words.
-Return JSON {{"merge":{{"duplicate_id":"kept_id", ...}}}}. Only merge when they are truly the same claim or term. If none, return {{"merge":{{}}}}.
+Return JSON {{"sources": [], "merge":{{"duplicate_id":"kept_id", ...}}}}. Only merge when they are truly the same claim or term. If none, return {{"sources": [], "merge":{{}}}}.
 
 {lst}"""
     return call(TEAM, user)
 
 
-def pass2(paras, objects):
+def pass2(paras, objects, selected=None):
     inv = "\n".join(f"{o['id']} | {o.get('kind','')} | {o.get('t','')} | {o.get('claim','')}" for o in objects)
     user = f"""{VOCAB}
 
@@ -144,7 +144,7 @@ Rules: quote the span that makes each connection. independently_confirms must sa
 Connections you think SHOULD exist but the paper does not make go in proposed_by_model, never in edges.
 
 Return JSON:
-{{"edges":[{{"from":"","to":"","type":"","why":"one sentence","quote":"","operation":"","crossing":"","independence_basis":"","interpretation":""}}],
+{{"sources": [], "edges":[{{"from":"","to":"","type":"","why":"one sentence","quote":"","operation":"","crossing":"","independence_basis":"","interpretation":""}}],
  "proposed_by_model":[{{"from":"","to":"","type":"","why":""}}]}}
 
 INVENTORY:
@@ -152,7 +152,19 @@ INVENTORY:
 
 PAPER:
 {numbered(paras)}"""
-    return call(TEAM, user)
+    if selected is not None:
+        user+='\nOnly emit edges whose FROM id is in this subset: '+json.dumps(selected)
+    try:
+        return call(TEAM, user)
+    except ValueError as exc:
+        ids=selected if selected is not None else [o['id'] for o in objects]
+        if 'Truncated response' not in str(exc) or len(ids)<2:raise
+        print('15/16 Map · dividing long relation response into smaller groups',flush=True)
+        mid=len(ids)//2
+        pieces=[pass2(paras,objects,part) for part in (ids[:mid],ids[mid:])]
+        return {k:[entry for piece in pieces for entry in piece.get(k,[])]
+                for k in ('edges','proposed_by_model','sources')}
+
 
 
 def pass3(paras, objects, edges):
@@ -162,7 +174,7 @@ def pass3(paras, objects, edges):
 
 PASS 3 SELF-CHECK. Report, do not fix.
 Return JSON:
-{{"obstructions":{{"object_id":[["obstruction type","what breaks, one sentence","FATAL|OPEN|RESOLVED"]]}},
+{{"sources": [], "obstructions":{{"object_id":[["obstruction type","what breaks, one sentence","FATAL|OPEN|RESOLVED"]]}},
  "warrant_corrections":{{"object_id":"w value, only where pass 1 got it wrong"}},
  "silent_dead_ends":[{{"id":"","boundary_kind":"primitive axiom | original source | open question | unsupported claim"}}],
  "unjustified_crossings":[{{"from":"","to":"","problem":""}}],
@@ -184,7 +196,7 @@ PAPER:
 
 
 # ---------- assembly ----------
-def run(paper, out_dir=None, text=None, label=None):
+def run(paper, out_dir=None, text=None, label=None, chunk_size=5000):
     paper = Path(paper)
     md = text if text is not None else paper.read_text(encoding="utf-8")
     title = re.search(r"^#\s+(.+)$", md, re.M)
@@ -198,15 +210,22 @@ def run(paper, out_dir=None, text=None, label=None):
     out.mkdir(parents=True, exist_ok=True)
     print(f"{len(paras)} paragraphs -> {out}")
 
-    cks = chunks(paras)
+    cks = chunks(paras, chunk_size)
     print(f"pass 1: {len(cks)} chunks, {min(WORKERS, len(cks))} at a time")
-    with ThreadPoolExecutor(max_workers=min(WORKERS, len(cks))) as ex:
-        res = list(ex.map(lambda c: pass1(c, prefix), cks))
+    if WORKERS==1:
+        res=[]
+        for index,chunk in enumerate(cks,1):
+            print(f"15/16 Map · inventory {index} of {len(cks)}",flush=True)
+            res.append(pass1(chunk,prefix))
+    else:
+        with ThreadPoolExecutor(max_workers=min(WORKERS, len(cks))) as ex:
+            res = list(ex.map(lambda c: pass1(c, prefix), cks))
     objects, occ = {}, []
     for r in res:
         for o in r.get("objects", []):
             objects.setdefault(o["id"], o)
         occ += r.get("occurrences", [])
+    print("15/16 Map · resolving repeated objects",flush=True)
     merge_result = pass1b(list(objects.values()), prefix) if len(objects)>1 else {}
     merge=merge_result.get("merge",{})
     if any(k not in objects or v not in objects or v in merge for k,v in merge.items()):
@@ -219,11 +238,13 @@ def run(paper, out_dir=None, text=None, label=None):
     objs = list(objects.values())
     print(f"pass 1: {len(objs)} objects, {len(occ)} occurrences, {len(merge)} merged")
 
+    print("15/16 Map · relationships",flush=True)
     r2 = pass2(paras, objs)
     ids = {o["id"] for o in objs}
     edges = [dict(e, layer="api") for e in r2.get("edges", []) if e.get("from") in ids and e.get("to") in ids]
     print(f"pass 2: {len(edges)} edges, {len(r2.get('proposed_by_model', []))} model proposals")
 
+    print("15/16 Map · checking the argument",flush=True)
     r3 = pass3(paras, objs, edges)
     print("pass 3: self-check done")
 
