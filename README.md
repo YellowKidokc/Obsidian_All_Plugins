@@ -1,5 +1,15 @@
 # Obsidian_All_Plugins
 
+## Test the portable suite on Windows
+
+**[Semantic AI → Run ALL](plugins/semantic-ai-launcher/README.md)** · [Download the updated Windows suite](downloads/Obsidian-Suite.zip)
+
+Download [Obsidian-Suite.zip](downloads/Obsidian-Suite.zip) or use the copy in `downloads` after pulling this branch. Extract it to a short path outside your vault and open **Obsidian-Suite → START.bat**. Use Python 3.10+ with Tk. Test on a closed copy of a vault first. [Setup and plugin guide](tools/obsidian-suite/README.md)
+
+For file tools alone, extract [File-Actions.zip](downloads/File-Actions.zip) and open **File Actions.bat**. [File Actions guide](tools/file-actions/README.md)
+
+[Suite source archive](downloads/Obsidian-Suite-Source.zip) · [Build instructions](tools/obsidian-suite/BUILD.md) · [Package checksums](downloads/SHA256SUMS)
+
 **Copied-vault pilot:** [Run the integrated workbench](apps/workbench/README.md).
 
 **Current coding handoff:** Read [CODEX_START_HERE.md](CODEX_START_HERE.md). It defines the integrated build and current boundaries; the older consolidation prompt below is historical reference.

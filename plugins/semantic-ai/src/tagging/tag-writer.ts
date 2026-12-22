@@ -107,7 +107,7 @@ export function formatTag(tag: SemanticTag): string {
  */
 export function parseTags(content: string): ParsedTag[] {
   const tags: ParsedTag[] = [];
-  const lines = content.split('\n');
+  const lines = content.replace(/<!--ontology:v1 [\s\S]*? :ontology-->/g,'').split('\n');
 
   lines.forEach((line, index) => {
     let match;
@@ -175,14 +175,12 @@ export function extractTagBlock(content: string): string | null {
  * Remove the tag block from content
  */
 export function removeTagBlock(content: string): string {
-  const startIndex = content.indexOf('\n\n%%--- SEMANTIC TAGS ---%%');
-  const endIndex = content.indexOf('%%--- END SEMANTIC TAGS ---%%');
-
-  if (startIndex === -1 || endIndex === -1) {
-    return content;
-  }
-
-  return content.slice(0, startIndex) + content.slice(endIndex + '%%--- END SEMANTIC TAGS ---%%'.length);
+  const block=extractTagBlock(content);
+  if (!block) return content;
+  const i=content.indexOf(block);
+  if (!block.length || i!==content.lastIndexOf('%%--- SEMANTIC TAGS ---%%'))
+    throw Error('Ambiguous Concept Maps metadata');
+  return content.slice(0,i).replace(/(?:\r?\n){2}$/,'')+content.slice(i+block.length);
 }
 
 /**

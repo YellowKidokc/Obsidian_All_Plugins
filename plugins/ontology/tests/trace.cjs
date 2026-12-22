@@ -1,0 +1,30 @@
+const fs=require('fs'),assert=require('assert/strict'),yaml=require('js-yaml'),esbuild=require('esbuild');
+const crypto=require('crypto');
+const folder=process.argv[2]+'/';
+const files=JSON.parse(fs.readFileSync(folder+'ontology-snapshot.json','utf8'));
+const rows=[];
+for(const [key,seal] of Object.entries(files)){
+ const raw=fs.readFileSync(folder+key+'.md','utf8');
+ const data=yaml.load(raw.split('---\n')[1],{schema:yaml.JSON_SCHEMA});
+ const hash=crypto.createHash('sha256').update(JSON.stringify(data,Object.keys(data).sort())).digest('hex');
+ assert.equal(hash,seal.properties);
+ if(['object','link'].includes(data.record))rows.push(data);
+}
+const code=esbuild.buildSync({entryPoints:['src/trace.ts'],bundle:true,platform:'node',write:false,external:['obsidian']}).outputFiles[0].text;
+const mod={exports:{}};
+new Function('require','module',code)(id=>id==='obsidian'?{MarkdownRenderChild:class{}}:require(id),mod);
+const {analyze,queueFor}=mod.exports;
+const framework=analyze(rows,false),all=analyze(rows,true);
+assert.equal(framework.edges.length,3);
+assert.equal(all.edges.length,4);
+assert.equal(queueFor(rows)[0].score,2);
+assert.equal(queueFor(rows.map(r=>({...r,review_state:'rejected'}))).length,0);
+const claim=rows.find(r=>r.kind==='answer');
+assert.equal(all.walk(claim.id).length,2);
+const premise=all.walk(claim.id)[0];
+assert.ok(all.walk(premise,true).includes(claim.id));
+const cycle={...all.edges[0],type:'depends_on',from:'[[O-'+premise+']]',to:'[[O-'+claim.id+']]'};
+const cyclic=analyze([...rows,cycle],true);
+assert.equal(cyclic.walk(claim.id).length,2);
+assert.ok(cyclic.health['No path to a declared root'].includes(claim));
+console.log('Passed YAML integrity, trace directions, cycles, framework visibility, queue scoring.');

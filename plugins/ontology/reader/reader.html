@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ontology • Reader</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#1d302e;font:16px/1.55 system-ui;--gold:#f0cb82;--ink:#112e31}header,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header{justify-content:space-between;padding:17px 5%;color:white;background:var(--ink);border-bottom:1px solid #ffffff35}b,small{letter-spacing:.11em;font-size:12px;text-transform:uppercase}b{color:var(--gold)}button,input,select{font:inherit;color:inherit;background:none;border:1px solid #81928d77;border-radius:7px;padding:9px 14px;cursor:pointer}button:hover,button[aria-current=true]{background:var(--gold);color:#192d2e}header button{border:0;font-size:14px}h1,h2,h3,p{margin:0 0 20px}h1,h2,h3{font:normal clamp(32px,5vw,66px)/1.08 Georgia;text-wrap:balance}h2{font-size:35px}h3{font-size:24px}#intro{position:relative;min-height:calc(100vh - 80px);background:radial-gradient(ellipse at 80% 65%,#a574423b,transparent 48%),var(--ink);color:#fffbef;display:grid;align-items:center;padding:7% 9%;overflow:hidden}#intro article{max-width:650px;position:relative}#intro p,#essay p{font:21px/1.65 Georgia;white-space:pre-line}#intro b{display:block;margin-bottom:28px}#stars{position:absolute;right:-4%;width:55%;opacity:.75}.primary{background:var(--gold);color:#142b2a;border:none;font-weight:600}.layout{display:grid;grid-template-columns:245px 1fr;max-width:1550px;margin:auto}aside{background:#ebe7dc;padding:25px 20px;min-height:90vh}aside label{display:block;font-size:14px;padding:5px 0}aside input{accent-color:#21554f}#panel{padding:4vw;min-width:0}#focus{padding:28px;background:var(--ink);color:white;border-radius:12px;position:relative;margin:22px 0 0}#focus p{font:21px/1.4 Georgia;color:#f7e7cb}.links{border-left:2px solid #bc9551;margin-left:24px;padding:20px 0 1px 28px}.link{background:#fffdfa;border:1px solid #ddd7c8;display:block;position:relative;text-align:left;margin-bottom:14px;width:100%;padding:17px}.link:before{content:'';position:absolute;top:31px;left:-30px;width:29px;border-top:2px solid #bc9551}.link strong{display:block;font:23px Georgia;margin:7px 0}.link small{color:#68532c}#essay{margin:6% auto;padding:20px;max-width:760px}summary{cursor:pointer}details{margin:12px 0}#search{min-width:0;width:100%;background:white}#matches button{margin-top:6px;width:100%;text-align:left}#matches{max-height:260px;overflow:auto}#panel,#intro,#essay{overflow-wrap:anywhere}select{max-width:100%}button:focus-visible{outline:3px solid #52adca} @media(max-width:850px){.layout{display:block}aside{min-height:0}#stars{opacity:.16;width:95%}#intro{padding:55px 7%}nav{gap:0}header button{padding:8px}.links{margin-left:9px;padding-left:16px}.link:before{left:-18px;width:17px}}
+</style>
+<header><b id="brand"></b><nav><button onclick="show('story')">Story</button><button onclick="show('map')">Mind map</button><button onclick="show('paper')">Formal reading</button><button onclick="preferences()">Start page</button></nav></header>
+<main></main>
+<script type="application/json" id="graph">DATA_GOES_HERE</script>
+<script>
+const {nodes,edges,edition:e}=JSON.parse(document.querySelector('#graph').textContent);
+const main=document.querySelector('main'), byId=new Map(nodes.map(n=>[n.id,n]));
+document.querySelector('#brand').textContent=e.series; document.title=e.title;
+if(e.palette==='brown')document.body.style.setProperty('--ink','#38271e');
+const key='ontology-v1:'+e.series+':'+e.title;
+let state={};try{state=JSON.parse(localStorage.getItem(key))||{}}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+state.visits=(state.visits||0)+1;
+let current=byId.has(state.id)?state.id:nodes[0].id, historyList=[],mode='All connections';
+const layers={'Questions':/question/i,'Answers':/answer|claim|conclusion/i,'Definitions':/definition|language/i,'Scripture':/scripture/i,'Ontology':/architecture|ontology/i,'Truth hierarchy':/truth/i,'Axioms':/axiom|foundational/i,'Predicates':/predicate/i,'Mathematical derivations':/math|deriv/i,'Empirical evidence':/empirical|observation|experiment/i,'Historical evidence':/histor/i,'Personal testimony':/personal|testimony|story/i,'Academic papers':/academic|paper/i,'Competing worldviews':/worldview/i,'Objections':/objection|apologetic/i,'Contradictions':/contradict/i,'What we got wrong':/correction|failure/i,'Consilience':/consilience/i,'Intellectual history':/discovery|revision/i,'Audio, video and illustrations':/media|illustration/i};
+const maps={
+ 'Question':/question|answer/i,'Argument':/premise|conclusion|supports|presupposes/i,'Ontology':/belongs_to|depends_on|axiom|architecture/i,
+ 'Truth':/truth/i,'Derivation':/derived_from|mathematics/i,'Consilience':/independently_confirms/i,
+ 'Scripture':/scripture|fulfills/i,'Definition':/defines|language/i,'Worldview':/worldview/i,
+ 'Academic':/academic|cites/i,'Contradiction':/contradicts/i,'Dependency':/depends_on|presupposes|derived_from/i,
+ 'Chronological':/event|historical/i,'Discovery':/revises|replaces|discovery/i,'Cross-Domain':/corresponds_to/i,
+ 'Media':/media/i,'Personal Journey':/personal/i,'Unanswered Questions':/question/i
+};
+let active=new Set(state.layers||['Questions','Answers']);
+function el(root,tag,txt,cls){let a=document.createElement(tag);if(txt!=null)a.textContent=txt;if(cls)a.className=cls;root.append(a);return a}
+function btn(root,label,action,cls){const a=el(root,'button',label,cls);a.onclick=action;return a}
+function preferences(){const d=el(document.body,'dialog');el(d,'h3','Open on my next visit');for(let v of ['Automatic','Story','Map','Paper'])btn(d,v,()=>{state.start=v;save();d.remove()});d.showModal()}
+function show(page){
+ main.replaceChildren();window.scrollTo(0,0);save();
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-current',String(['story','map','paper'][i]===page)));
+ if(page==='story'){
+ const section=el(main,'section');section.id='intro';const canvas=el(section,'canvas');canvas.id='stars';canvas.width=canvas.height=1000;
+ const c=canvas.getContext('2d');c.translate(500,500);c.strokeStyle='#d8b37066';c.fillStyle='#e7c78a';
+ for(let i=1;i<17;i++){c.beginPath();c.ellipse(0,0,455,145,i*Math.PI/16,0,7);c.stroke();c.beginPath();c.arc(Math.cos(i*2)*410,Math.sin(i*2)*410,i%4+2,0,7);c.fill()}
+ const a=el(section,'article');el(a,'b',e.kicker||'The story');el(a,'h1',e.title);el(a,'p',e.story);
+ btn(a,state.visits===2?'Continue exploring →':'Explore the mind map →',()=>show('map'),'primary');return}
+ if(page==='paper'){const a=el(main,'article');a.id='essay';el(a,'b',e.series);el(a,'h1',e.paperTitle||e.title);el(a,'p',e.paper);btn(a,'Trace the reasoning →',()=>show('map'));return}
+ const layout=el(main,'div',null,'layout'),side=el(layout,'aside'),panel=el(layout,'section');panel.id='panel';
+ const search=el(side,'input');search.id='search';search.placeholder='Find any object';search.setAttribute('aria-label','Find any object');
+ const matches=el(side,'div');matches.id='matches';search.oninput=()=>{matches.replaceChildren();if(search.value)for(const n of nodes.filter(n=>n.label.toLowerCase().includes(search.value.toLowerCase())))btn(matches,n.label,()=>visit(n.id))};
+ const filters=el(side,'details');filters.open=innerWidth>850;el(filters,'summary','Map layers');btn(filters,'Show all',()=>{active=new Set(Object.keys(layers));update()});btn(filters,'Clear',()=>{active.clear();update()});
+ for(const name in layers){let l=el(filters,'label'),input=el(l,'input');input.type='checkbox';input.checked=active.has(name);input.onchange=()=>{input.checked?active.add(name):active.delete(name);state.layers=[...active];save();draw()};l.append(name)}
+ function update(){state.layers=[...active];show('map')}
+ function visit(id){state.visited=[...new Set([...(state.visited||[]),current,id])];historyList.push(current);current=id;state.id=id;show('map')}
+ function draw(){
+ panel.replaceChildren();const n=byId.get(current);
+ if(state.visits===3&&!state.start)el(panel,'p','Choose a layer, then follow a branch. Each object becomes the center of your next view.');
+ const row=el(panel,'div',null,'row');if(historyList.length)btn(row,'← Back',()=>{state.id=current=historyList.pop();show('map')});
+ const select=el(row,'select');select.setAttribute('aria-label','Trace connections');
+ for(const name of ['All connections','Show me how you got here','What if this fails?','Objections','Independent evidence',...Object.keys(maps).map(m=>m+' map')])el(select,'option',name);
+ select.value=mode;select.onchange=()=>{mode=select.value;draw()};
+ const focus=el(panel,'div');focus.id='focus';el(focus,'b',[n.kind,n.finding,...n.classes].join(' · '));el(focus,'h2',n.label);el(focus,'p',n.plain||'A plain-language explanation is still needed.');
+ if(n.orders.length)el(focus,'small','Warrant · '+n.orders.map(i=>['Declaration','Formal','Empirical','Historical','Personal'][i]).join(' / '));
+ const list=el(panel,'div',null,'links');
+ const requires=e=>['depends_on','derived_from','presupposes'].includes(e.predicate);
+ const supports=e=>['supports','independently_confirms'].includes(e.predicate);
+ const upstream=e=>requires(e)?e.to:supports(e)?e.from:null;
+ const downstream=e=>requires(e)?e.from:supports(e)?e.to:null;
+ let hidden=0,count=0;
+ function branch(id,edge,caption){
+ const target=byId.get(id);
+ const button=btn(list,'',()=>visit(id),'link');el(button,'small',caption);el(button,'strong',target.label);el(button,'span',edge.reason);
+ const note=el(list,'details');el(note,'summary','Source and review');el(note,'q',edge.source);el(note,'p',[edge.operation,edge.crossing,edge.crossingReason,edge.interpretation,edge.independence].filter(Boolean).join(' · '));el(note,'p',edge.reviewer+' · '+edge.date);count++}
+ if(mode==='What if this fails?'||mode==='Show me how you got here'){
+ let forward=mode==='What if this fails?',seen=new Set([current]),queue=[current];
+ if(forward)el(list,'p','These claims may need review. Losing one reason does not prove a conclusion false.');
+ for(const id of queue)for(const edge of edges){
+ let start=forward?upstream(edge):downstream(edge),end=forward?downstream(edge):upstream(edge);
+ if(start!==id||seen.has(end))continue;seen.add(end);queue.push(end);branch(end,edge,(forward?'Affected through ':'Reason for ')+byId.get(id).label)}
+ }else for(const edge of edges){
+ if(edge.from!==current&&edge.to!==current)continue;
+ const out=edge.from===current,id=out?edge.to:edge.from,t=byId.get(id);
+ if(mode==='Objections'&&!['contradicts','challenges'].includes(edge.predicate))continue;
+ if(mode==='Independent evidence'&&edge.predicate!=='independently_confirms')continue;
+ const map=mode.endsWith(' map')?mode.slice(0,-4):'';
+ if(map==='Truth'){if(!t.orders.length)continue}
+ else if(map==='Personal Journey'){if(!state.visited?.includes(id))continue}
+ else if(map==='Unanswered Questions'){if(!/question/i.test(t.kind)||t.finding!=='open')continue}
+ else if(map&&!maps[map].test([t.kind,...t.classes,edge.predicate].join(' ')))continue;
+ if(mode==='All connections'&&active.size!==Object.keys(layers).length&&![...active].some(l=>layers[l].test([t.kind,...t.classes,...t.domains].join(' '))||(l==='Truth hierarchy'&&t.orders.length)||(l==='Consilience'&&edge.predicate==='independently_confirms'))){hidden++;continue}
+ branch(id,edge,(out?'→ ':'← ')+edge.predicate.replaceAll('_',' '))}
+ if(hidden)btn(list,'Reveal '+hidden+' hidden connections',()=>{active=new Set(Object.keys(layers));update()});
+ if(!count&&!hidden){el(list,'p','The published record ends here for this view. No further connection is documented.');btn(list,'Browse all published objects',()=>{for(const n of nodes)if(n.id!==current)btn(list,n.label,()=>{mode='All connections';visit(n.id)},'link')})}
+ }
+ draw()
+}
+show(state.start&&state.start!=='Automatic'?state.start.toLowerCase():state.visits>=3?'map':'story')
+</script></html>

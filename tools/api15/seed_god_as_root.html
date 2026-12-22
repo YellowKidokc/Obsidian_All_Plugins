@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title id="doc-title">Classification Graph</title>
+<style id="style-main">
+:root{
+  --bg:#120e0a;--panel:#1c1611;--panel2:#241c15;--ink:#efe6d6;--mut:#a8977c;--line:#3a2f24;
+  --accent:#c9a14a;--accent2:#e3c27a;--grid:rgba(201,161,74,.045);
+  --w-proved:#d9a94a;--w-cond:#5bbf8a;--w-adm:#8f7fe0;--w-unv:#8a9aab;--w-disp:#e08a4a;--w-fail:#e06464;
+  --edge:rgba(168,151,124,.26);--up:#c9a14a;--down:#5bb5d9;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* top bar */
+#topbar{position:sticky;top:0;z-index:20;background:rgba(18,14,10,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+#topbar .in{max-width:1440px;margin:0 auto;padding:10px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+#brand{font-family:var(--serif);font-size:18px;color:var(--accent2);letter-spacing:.02em}
+#brand small{color:var(--mut);font-family:var(--sans);font-size:12px;margin-left:8px}
+#steps{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+#steps button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 13px;font-size:12.5px;color:var(--mut)}
+#steps button[aria-current="true"]{background:var(--accent);color:#1a130b;border-color:var(--accent);font-weight:600}
+
+/* explanation pages */
+.page{display:none}
+.page.on{display:block}
+.read{max-width:760px;margin:0 auto;padding:56px 24px 90px}
+.kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.read h1{font-family:var(--serif);font-weight:500;font-size:40px;line-height:1.15;margin:10px 0 18px;color:#fff}
+.read h2{font-family:var(--serif);font-weight:500;font-size:24px;margin:34px 0 10px;color:var(--accent2)}
+.read p{font-size:17px;color:#e2d8c6;margin:0 0 16px}
+.read .lede{font-size:20px;color:#f3ead9;font-family:var(--serif)}
+.read .rule{border:0;border-top:1px solid var(--line);margin:30px 0}
+.card-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}
+.ex{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--w,var(--accent));border-radius:9px;padding:12px 14px}
+.ex b{display:block;color:#fff;font-size:14.5px;margin-bottom:3px}
+.ex span{color:var(--mut);font-size:13.5px}
+.quote{border-left:3px solid var(--accent);padding:6px 0 6px 16px;margin:20px 0;font-family:var(--serif);font-size:19px;color:#f3ead9}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0;font-size:13.5px}
+.flow span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+.flow i{color:var(--accent);font-style:normal}
+.next{display:inline-block;margin-top:26px;border:1px solid var(--accent);background:transparent;color:var(--accent2);border-radius:8px;padding:9px 18px;font-size:14.5px}
+.next:hover{background:var(--accent);color:#1a130b}
+.stat{display:flex;gap:26px;flex-wrap:wrap;margin:18px 0}
+.stat div{font-size:13px;color:var(--mut)} .stat b{display:block;font-family:var(--serif);font-size:30px;color:var(--accent2);font-weight:500}
+
+/* map */
+.mapbar{max-width:1440px;margin:0 auto;padding:16px 22px 6px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 13px;color:var(--mut);font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#1a130b;font-weight:600}
+.chk{font-size:13px;color:var(--mut);display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:var(--panel)}
+#search{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);min-width:200px;margin-left:auto}
+.legend{max-width:1440px;margin:0 auto;padding:4px 22px 0;display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;background:var(--w);display:inline-block}
+.legend .ln{width:22px;height:0;border-top:2px solid var(--c);border-radius:0}
+.wrap{max-width:1600px;margin:0 auto;padding:12px 22px 70px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.stagebox{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-height:calc(100vh - 190px)}
+#stage{position:relative;padding:14px;min-width:960px}
+#edges{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:2}
+#edges path{fill:none;stroke:var(--edge);stroke-width:1.2}
+#edges path.up{stroke:var(--up);stroke-width:2.2}
+#edges path.down{stroke:var(--down);stroke-width:2.2}
+#edges path.api{stroke-dasharray:4 4}
+.grid{display:grid;gap:8px}
+.hd{font-size:12px;color:var(--accent2);font-weight:600;padding:2px 4px;letter-spacing:.03em}
+.rowlab{font-size:12px;color:var(--mut);font-weight:600;padding:8px 8px 0 0;text-align:right}
+.cell{min-height:46px;border-radius:8px;background:var(--panel2);padding:6px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;padding:6px;border-radius:8px;background:var(--panel2);min-height:46px}
+.node{position:relative;z-index:3;text-align:left;background:#191410;border:1px solid var(--line);border-left:4px solid var(--w);border-radius:7px;padding:6px 9px;width:100%;max-width:230px}
+.row .node{width:210px}
+.node b{display:block;font-size:12.5px;line-height:1.3;font-weight:600;color:#f6efe2}
+.node small{display:block;color:var(--mut);font-size:11.5px}
+.node.api{border-style:dashed}
+.node .flag{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--w-fail)}
+.node.dim{opacity:.18}
+.node.sel{box-shadow:0 0 0 2px var(--accent)}
+.node.isup{box-shadow:0 0 0 1px var(--up)}
+.node.isdown{box-shadow:0 0 0 1px var(--down)}
+.w-proved{--w:var(--w-proved)}.w-cond{--w:var(--w-cond)}.w-adm{--w:var(--w-adm)}.w-unv{--w:var(--w-unv)}.w-disp{--w:var(--w-disp)}.w-fail{--w:var(--w-fail)}
+aside{position:sticky;top:70px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;max-height:calc(100vh - 90px);overflow:auto}
+aside h2{font-family:var(--serif);font-weight:500;font-size:21px;margin:2px 0 4px;color:#fff}
+aside .id{font-size:12px;color:var(--mut)}
+aside .claim{margin:8px 0 6px;font-size:15px;font-family:var(--serif);color:#f3ead9}
+aside .plain{margin:0 0 12px;font-size:13.5px;color:var(--mut)}
+aside dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:13px}
+aside dt{color:var(--mut)} aside dd{margin:0}
+aside .wv{color:var(--w);font-weight:600}
+aside h3{font-size:12px;margin:16px 0 6px;color:var(--accent);text-transform:uppercase;letter-spacing:.1em}
+aside ul{margin:0;padding-left:18px;font-size:13.5px}
+aside li{margin-bottom:4px}
+aside .et{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mut);margin-right:4px}
+aside .why{display:block;color:var(--mut);font-size:12.5px}
+aside .sev{font-weight:700} .sev.FATAL{color:var(--w-fail)} .sev.OPEN{color:var(--w-disp)} .sev.RESOLVED{color:var(--w-cond)}
+aside .empty{color:var(--mut);font-size:14px}
+#motto{max-width:900px;margin:10px auto 40px;padding:22px 24px 0;border-top:1px solid var(--line);text-align:center;font-family:var(--serif);font-size:17px;color:var(--accent2);font-style:italic}
+aside a.jump{color:var(--accent2);cursor:pointer;text-decoration:none}
+aside a.jump:hover{text-decoration:underline}
+.clear{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:5px 10px;font-size:12.5px;margin-top:12px}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr} aside{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<div id="topbar"><div class="in">
+  <div id="brand"><span id="brand-title">Classification Graph</span><small id="brand-sub"></small></div>
+  <nav id="steps" aria-label="Pages"></nav>
+</div></div>
+
+<!-- PAGE 1 -->
+<section class="page" id="p-what" data-step="What this is">
+ <div class="read">
+  <div class="kicker">Page 1 of 5</div>
+  <h1 id="p1-title">One framework. Every claim a point. Every line a reason.</h1>
+  <p class="lede" id="p1-lede">What follows is a map of an argument, not a picture of one. Each box is a single claim. Each line between boxes is a reason one claim needs another. Nothing on the map was drawn by hand to look connected; every line was read out of the paper, with the sentence that makes it.</p>
+  <p>Most arguments ask you to trust the whole chain at once. This one lets you hold any single link in your hand and ask three questions of it: what does this rest on, what rests on it, and how do we know.</p>
+  <div class="stat" id="p1-stats"></div>
+  <hr class="rule">
+  <h2>Why build it this way</h2>
+  <p>Because wrong is not the failure. Hidden wrong is. When every claim shows its foundations, a weak one cannot hide inside a strong paragraph. If a claim gives way, the map shows you exactly what falls with it, and what does not.</p>
+  <div class="quote">Never a silent dead end. Where support runs out, the map says so, and says what kind of boundary it is.</div>
+  <button class="next" data-go="1">How to read it &rarr;</button>
+ </div>
+</section>
+
+<!-- PAGE 2 -->
+<section class="page" id="p-read" data-step="Two directions">
+ <div class="read">
+  <div class="kicker">Page 2 of 5</div>
+  <h1>Down the page is depth. Across the page is kind.</h1>
+  <p class="lede">Every claim sits in exactly one cell. Its row tells you how close it is to the foundation. Its column tells you what job it does in the system.</p>
+  <h2>Depth: the rows</h2>
+  <div class="card-row" id="p2-tiers"></div>
+  <p>Depth is position, not certainty. The foundation sits deepest and is admitted openly; a theorem higher up can be fully proved. Color, not row, tells you how sure we are.</p>
+  <h2>Kind: the columns</h2>
+  <p>Read the framework the way a physicist reads a system. Every working system has people who act, states they can be in, doors between states, moves that change state, rules every move obeys, things that never change, and things you can watch from outside.</p>
+  <div class="card-row" id="p2-parts"></div>
+  <button class="next" data-go="2">How we know each claim &rarr;</button>
+ </div>
+</section>
+
+<!-- PAGE 3 -->
+<section class="page" id="p-know" data-step="How we know it">
+ <div class="read">
+  <div class="kicker">Page 3 of 5</div>
+  <h1>Color is how we know it.</h1>
+  <p class="lede">The left edge of every box carries a color. It is the honest answer to the question "how do you know?"</p>
+  <div class="card-row" id="p3-warrants"></div>
+  <p>A purple foundation and a gold theorem can sit side by side, and both are honest. The foundation is admitted: we say so, in the open, so anyone can see exactly what they would have to reject. The theorem is proved: a machine checked every step.</p>
+  <h2>Two layers</h2>
+  <p>Some boxes have a dashed border. Those were proposed by an automated reading of the paper and have not yet passed review. Solid boxes are the framework: reviewed, signed, stood behind. Nothing moves from dashed to solid without a reviewer's name on it.</p>
+  <button class="next" data-go="3">Where it stops working &rarr;</button>
+ </div>
+</section>
+
+<!-- PAGE 4 -->
+<section class="page" id="p-stop" data-step="Where it stops">
+ <div class="read">
+  <div class="kicker">Page 4 of 5</div>
+  <h1>Every claim says where it stops working.</h1>
+  <p class="lede">A claim with no limits is a claim nobody has tested. Each record lists its obstructions: the places someone tried to break it, what kind of break it was, and whether it was fatal, is still open, or was resolved.</p>
+  <div class="card-row" id="p4-obs"></div>
+  <p>Failures stay on the map. A bridge that was tested and failed is kept, in red, because knowing which road does not go through is part of knowing the territory.</p>
+  <h2>Receipts</h2>
+  <p>Every claim carries a receipt: the proof file, the test run, the ruling, or the Scripture witness behind it. If a claim has no receipt, that is itself a finding.</p>
+  <h2>How to trace</h2>
+  <div class="flow"><span>Click a claim</span><i>&rarr;</i><span style="border-color:var(--up)">gold lines: what it rests on</span><i>&rarr;</i><span style="border-color:var(--down)">blue lines: what rests on it</span><i>&rarr;</i><span>click any name to jump</span></div>
+  <button class="next" data-go="4">Open the map &rarr;</button>
+ </div>
+</section>
+
+<!-- PAGE 5: MAP -->
+<section class="page" id="p-map" data-step="The map">
+ <div class="mapbar">
+  <div class="seg" role="group" aria-label="View" id="modes">
+   <button type="button" data-mode="merged" aria-pressed="true">Depth &times; kind</button>
+   <button type="button" data-mode="depth" aria-pressed="false">Depth only</button>
+   <button type="button" data-mode="kind" aria-pressed="false">Kind only</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="showApi" checked> Show proposals (dashed)</label>
+  <label class="chk"><input type="checkbox" id="showAll"> All lines</label>
+  <input id="search" type="search" placeholder="Find a claim…" aria-label="Find a claim">
+ </div>
+ <div class="legend" id="legend"></div>
+ <div class="wrap">
+  <div class="stagebox" id="stagebox"><div id="stage"><svg id="edges" aria-hidden="true"></svg><div id="grid" class="grid"></div></div></div>
+  <aside id="panel" aria-live="polite"><p class="empty">Select a claim. Its record opens here: what it says, how we know it, its receipt, where it stops working, what it rests on, and what rests on it.</p></aside>
+ </div>
+</section>
+
+<footer id="motto">Be grateful for the discovery, humble about its origin, rigorous about its truth, and generous with its attribution.</footer>
+
+<script id="graph-data" type="application/json">{"meta": {"title": "God as Root", "subtitle": "GI.01 · classification graph · seed from the Oct 25 graph", "series": "GOD IS", "paper": "GI.01"}, "nodes": [{"id": "A0", "t": "God is", "tier": 0, "part": "initial_condition", "role": "axiom", "reg": "spiritual", "w": "adm", "claim": "The self-existent Triune God is the ground of all created reality.", "rcpt": "David's ruling (the one node meeting all five canon conditions)", "scope": "—", "out": "—", "canon": "canon", "obs": [], "layer": "framework", "order": 0}, {"id": "P3", "t": "Consistent reasoning holds", "tier": 2, "part": "rule", "role": "assumption", "reg": "formal", "w": "adm", "claim": "Non-contradiction and identity hold in the framework.", "rcpt": "Presupposed by every proof", "scope": "—", "out": "—", "canon": "open", "obs": [], "layer": "framework", "order": 1}, {"id": "A1.1", "t": "Existence", "tier": 1, "part": "initial_condition", "role": "corollary of A0", "reg": "formal", "w": "cond", "claim": "Something exists rather than nothing. Follows directly from God is.", "rcpt": "Derived from A0 (October A0 rerun); its denial is also self-defeating", "scope": "—", "out": "Holds", "canon": "open", "obs": [], "layer": "framework", "order": 1}, {"id": "A1.2", "t": "Distinction", "tier": 1, "part": "state", "role": "corollary of A0", "reg": "formal", "w": "cond", "claim": "What exists admits of distinction: first of all, Creator and creature.", "rcpt": "Derived from A0 with free creation (October A0 rerun)", "scope": "—", "out": "Holds", "canon": "open", "obs": [], "layer": "framework", "order": 1}, {"id": "SPIRIT", "t": "The Spirit", "tier": 3, "part": "agent", "role": "definition", "reg": "spiritual", "w": "adm", "claim": "The one who awakens; the only agent who may act on a person at phase -1.", "rcpt": "GRACE-001 agent list (revelation)", "scope": "—", "out": "—", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "PERSON", "t": "The person", "tier": 3, "part": "agent", "role": "definition", "reg": "spiritual", "w": "adm", "claim": "The one who responds; the only agent who may accept or refuse.", "rcpt": "GRACE-001 agent list", "scope": "—", "out": "—", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "ADV", "t": "The adversary", "tier": 3, "part": "agent", "role": "definition", "reg": "spiritual", "w": "adm", "claim": "Can keep a person's door closed; cannot open it or restore.", "rcpt": "ThreeAgents.lean (conditional model)", "scope": "—", "out": "—", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "PHASE", "t": "Phase: -1, 0, +1", "tier": 3, "part": "state", "role": "definition", "reg": "spiritual", "w": "adm", "claim": "Away, awakened but undecided, or turned toward God.", "rcpt": "GRACE-001 state space", "scope": "—", "out": "—", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "PSIGN", "t": "The bondage premise", "tier": 3, "part": "rule", "role": "named premise", "reg": "spiritual", "w": "adm", "claim": "The operations available to a fallen will preserve its orientation.", "rcpt": "Witnesses: Jer 13:23; Augustine; Luther (1525)", "scope": "—", "out": "—", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "FC", "t": "Free choice", "tier": 3, "part": "agent", "role": "named premise", "reg": "spiritual", "w": "adm", "claim": "The person's response could truly have gone the other way.", "rcpt": "FREE-CHOICE-001: nine checks pass at scope; freedom itself admitted", "scope": "—", "out": "—", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "BC6a", "t": "An outside source exists", "tier": 3, "part": "boundary", "role": "named premise", "reg": "spiritual", "w": "adm", "claim": "Restoration has a source outside every created system. (Proposed split of BC6.)", "rcpt": "Proposal, Oct 25 rerun", "scope": "—", "out": "—", "canon": "open", "obs": [["missing bridge", "most of BC6's 71 dependents may need only this half", "OPEN"]], "layer": "api", "order": 0}, {"id": "BC6b", "t": "The source never runs out", "tier": 3, "part": "boundary", "role": "named premise", "reg": "spiritual", "w": "adm", "claim": "The outside source's capacity is unlimited. (Proposed split of BC6.)", "rcpt": "Witness: the Soteriological Limit theorem (any finite source is exhausted)", "scope": "—", "out": "—", "canon": "open", "obs": [], "layer": "api", "order": 0}, {"id": "BC2", "t": "Grace external to the system", "tier": 3, "part": "boundary", "role": "theorem", "reg": "spiritual", "w": "cond", "claim": "A moral system closed to outside help cannot raise its own coherence.", "rcpt": "Wall.lean + the bondage premise", "scope": "States and moves (in the model)", "out": "Holds", "canon": "open", "obs": [["type mismatch", "the old thermodynamic proof: people are not closed physical systems", "FATAL"], ["missing bridge", "the Wall route needs only the bondage premise", "RESOLVED"]], "layer": "framework", "order": 0}, {"id": "W1", "t": "The Wall (orbit theorem)", "tier": 4, "part": "rule", "role": "theorem", "reg": "formal", "w": "proved", "claim": "What every internal operation preserves stays fixed; changing it needs an operation from outside.", "rcpt": "Wall.lean: invariant_preserved, change_requires_outside_op (no custom axioms)", "scope": "Formal, any system", "out": "Holds", "canon": "open (4 of 5 gates; awaiting David's ruling)", "obs": [], "layer": "framework", "order": 1}, {"id": "C8.1", "t": "Self-flip impossible", "tier": 4, "part": "conservation_law", "role": "theorem", "reg": "spiritual", "w": "cond", "claim": "No person can flip their own sign.", "rcpt": "Wall.lean: works_cannot_flip", "scope": "States and moves (in the model)", "out": "Holds", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "C8.2", "t": "Works cannot restore", "tier": 4, "part": "conservation_law", "role": "theorem", "reg": "spiritual", "w": "cond", "claim": "No amount of works performed from inside restores the orientation.", "rcpt": "Wall.lean; Z3 valid from its own premises", "scope": "States and moves (in the model)", "out": "Holds", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "REC", "t": "The record is never erased", "tier": 4, "part": "conservation_law", "role": "theorem", "reg": "spiritual", "w": "cond", "claim": "Restoration preserves the person's identity and history.", "rcpt": "Wall.restore_preserves_identity; Grace001Consent record theorems", "scope": "States and moves (in the model)", "out": "Holds", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "GA", "t": "Awaken", "tier": 4, "part": "operator", "role": "definition", "reg": "spiritual", "w": "adm", "claim": "Moves a person from -1 to 0. Only the Spirit may do it.", "rcpt": "GRACE-001 port A; Lean only_spirit_awakens", "scope": "—", "out": "—", "canon": "open", "obs": [["definitional conflict", "GPT: the phase model can assume its conclusion; labeled a theological premise", "RESOLVED"]], "layer": "framework", "order": 0}, {"id": "GR", "t": "Respond", "tier": 4, "part": "operator", "role": "theorem", "reg": "spiritual", "w": "cond", "claim": "The awakened person accepts or refuses; both are real outcomes from one starting state.", "rcpt": "Grace001Consent.both_responses_permitted", "scope": "States and moves (in the model)", "out": "Holds", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "GG", "t": "Grow", "tier": 4, "part": "operator", "role": "theorem", "reg": "spiritual", "w": "cond", "claim": "Restoring growth begins only after acceptance. (Sanctification.)", "rcpt": "GRACE-001 port G; growth rate is a chosen placeholder", "scope": "States and moves (in the model)", "out": "Holds", "canon": "open", "obs": [], "layer": "framework", "order": 0}, {"id": "BRJ", "t": "Justification <-> reset", "tier": 5, "part": "operator", "role": "isomorphism", "reg": "formal <-> spiritual", "w": "proved", "claim": "Justification behaves exactly like a reset of standing: declared once, unchanged by repetition.", "rcpt": "JUSTIFICATION_RESET_BRIDGE/BRIDGE_REPORT.md", "scope": "States and moves, on standing only", "out": "Holds (fails for the whole person, as expected)", "canon": "open", "obs": [["scale mismatch", "full-person map fails; standing-only map passes", "RESOLVED"]], "layer": "framework", "order": null}, {"id": "BRG", "t": "Gravity <-> grace", "tier": 5, "part": "operator", "role": "isomorphism", "reg": "physical <-> spiritual", "w": "fail", "claim": "“You can resist grace. You can't resist gravity.” States match; the response step has no counterpart.", "rcpt": "GravityAndGrace.lean; Law1GeodesicAndRocket.lean", "scope": "States only", "out": "Fails as a mechanism", "canon": "open (kept on record)", "obs": [["known countermodel", "gravity has no self-step", "FATAL"]], "layer": "framework", "order": null}, {"id": "L5", "t": "The cross (Law 5)", "tier": 5, "part": "rule", "role": "theorem", "reg": "spiritual", "w": "cond", "claim": "Within these definitions, the judge who pays satisfies justice and mercy at full strength.", "rcpt": "Law5JusticeMercy.lean: cross_maximizes_both", "scope": "Within stated definitions", "out": "Holds; uniqueness open", "canon": "open", "obs": [["missing bridge", "judge-pays is a hypothesis, not yet derived (round 2)", "OPEN"]], "layer": "framework", "order": 0}, {"id": "JUDGES", "t": "The Judges cycle", "tier": 5, "part": "observable", "role": "empirical hypothesis", "reg": "embodied (historical)", "w": "unv", "claim": "Before Pentecost, renewals tied to a leader end when the leader dies (Judg 2:18-19; 2 Chr 24:17-18).", "rcpt": "Proposed test, Oct 25", "scope": "—", "out": "Not yet established", "canon": "open", "obs": [], "layer": "api", "order": 3}, {"id": "TEST04", "t": "Grace response time", "tier": 5, "part": "observable", "role": "empirical hypothesis", "reg": "embodied (historical)", "w": "disp", "claim": "As preparation P(t) rises, falls become more complex.", "rcpt": "test04_results.json (two inconsistent datasets)", "scope": "—", "out": "Not yet established", "canon": "open", "obs": [["definitional conflict", "P(t) is hand-assigned and rises with the date, so it measures time", "OPEN"]], "layer": "framework", "order": 3}, {"id": "FRUIT", "t": "Fruit, readable over time", "tier": 5, "part": "observable", "role": "empirical hypothesis", "reg": "embodied", "w": "unv", "claim": "Growth shows up as observable fruit over time (Gal 5:22-23).", "rcpt": "System Frame: observables", "scope": "—", "out": "Not yet established", "canon": "open", "obs": [["missing bridge", "no measurement protocol yet", "OPEN"]], "layer": "framework", "order": 4}], "edges": [{"from": "P3", "to": "A0", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "A1.1", "to": "A0", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "A1.2", "to": "A0", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "SPIRIT", "to": "A0", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "PERSON", "to": "A0", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "ADV", "to": "A0", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "PHASE", "to": "A1.2", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "PSIGN", "to": "A0", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "FC", "to": "PERSON", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "BC6a", "to": "A0", "type": "depends_on", "why": "", "layer": "api"}, {"from": "BC6b", "to": "BC6a", "type": "depends_on", "why": "", "layer": "api"}, {"from": "BC2", "to": "W1", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "BC2", "to": "PSIGN", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "W1", "to": "P3", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "C8.1", "to": "W1", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "C8.1", "to": "PSIGN", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "C8.2", "to": "W1", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "C8.2", "to": "PSIGN", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "REC", "to": "SPIRIT", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "REC", "to": "PERSON", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "GA", "to": "SPIRIT", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "GA", "to": "PHASE", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "GA", "to": "BC6a", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "GR", "to": "GA", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "GR", "to": "FC", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "GR", "to": "PERSON", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "GG", "to": "GR", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "GG", "to": "BC6a", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "BRJ", "to": "GR", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "BRG", "to": "GR", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "L5", "to": "REC", "type": "derived_from", "why": "", "layer": "framework"}, {"from": "JUDGES", "to": "BRJ", "type": "depends_on", "why": "", "layer": "api"}, {"from": "JUDGES", "to": "GG", "type": "depends_on", "why": "", "layer": "api"}, {"from": "TEST04", "to": "BC2", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "FRUIT", "to": "GG", "type": "depends_on", "why": "", "layer": "framework"}, {"from": "BRG", "to": "BRJ", "type": "challenges", "why": "Same response step: works for standing (BRJ), has no counterpart in gravity (BRG).", "layer": "framework"}, {"from": "FRUIT", "to": "GG", "type": "predicts", "why": "If growth is real, it should show as fruit over time.", "layer": "api", "crossing": "0 -> 4"}, {"from": "JUDGES", "to": "GG", "type": "predicts", "why": "Leader-tied renewal ending at death is what growth without indwelling looks like.", "layer": "api", "crossing": "0 -> 3"}]}</script>
+<script id="script-main">
+const DATA=JSON.parse(document.getElementById("graph-data").textContent);
+const TIERS=DATA.tiers||[[0,"The one axiom","God is: the single starting point, admitted openly."],[1,"First consequences","What follows directly from the axiom."],[2,"Presuppositions","What every step quietly relies on, said out loud."],[3,"Named premises and boundaries","The premises and limits we state by name so they can be rejected by name."],[4,"Derived","Theorems and results built from the layers above."],[5,"Bridges and tests","Links to other domains, and claims that can be checked against the world."]];
+const PARTS=DATA.parts||[["initial_condition","Initial condition","Where the system starts."],["agent","Agent","Who acts."],["state","State","What condition someone or something is in."],["boundary","Boundary","Doors and limits between states."],["operator","Operator","Moves that change a state."],["rule","Rule","What every move must obey."],["conservation_law","Conserved","What never changes, whatever moves are made."],["observable","Observable","What can be watched or measured from outside."]];
+const W={proved:["w-proved","Proved","Checked step by step, usually by machine (Lean 4)."],cond:["w-cond","Proved, if a named premise holds","Valid, and it names the one premise you would have to reject."],adm:["w-adm","Admitted","Taken as a starting point, openly. Not hidden, not proved."],unv:["w-unv","Unverified","Stated, not yet checked."],disp:["w-disp","Disputed","Checked, and a real problem is on the record."],fail:["w-fail","Tested and failed","Tried, and it did not hold. Kept on the map on purpose."]};
+const OBS=[["missing bridge","A step the argument needs has not been built yet."],["type mismatch","Two things treated as the same kind when they are not."],["definitional conflict","A definition quietly assumes the conclusion."],["scale mismatch","Holds at one scale, fails at another."],["known countermodel","A concrete case where it breaks."]];
+const UPTYPES=new Set(DATA.up_types||["depends_on","derived_from","presupposes","defines"]);
+const N=DATA.nodes, E=DATA.edges;
+const byId=Object.fromEntries(N.map(n=>[n.id,n]));
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const isApi=x=>(x.layer||"api")==="api";
+let mode="merged", sel=null, showApi=true, showAll=false, q="";
+
+/* ---------- explanation pages ---------- */
+const meta=DATA.meta||{};
+document.getElementById("doc-title").textContent=meta.title||"Classification Graph";
+$("#brand-title").textContent=meta.title||"Classification Graph";
+$("#brand-sub").textContent=meta.subtitle||"";
+if(meta.page1_title) $("#p1-title").textContent=meta.page1_title;
+if(meta.page1_lede) $("#p1-lede").textContent=meta.page1_lede;
+const nApi=N.filter(isApi).length, nFw=N.length-nApi, nObs=N.reduce((a,n)=>a+(n.obs||[]).length,0);
+$("#p1-stats").innerHTML=`<div><b>${N.length}</b>claims</div><div><b>${E.length}</b>reasons (lines)</div><div><b>${nObs}</b>recorded obstructions</div><div><b>${nFw}</b>reviewed · <b style="display:inline;font-size:inherit">${nApi}</b> proposed</div>`;
+$("#p2-tiers").innerHTML=TIERS.map(([t,l,d])=>`<div class="ex"><b>${t} · ${esc(l)}</b><span>${esc(d||"")}</span></div>`).join("");
+$("#p2-parts").innerHTML=PARTS.map(([k,l,d])=>`<div class="ex"><b>${esc(l)}</b><span>${esc(d||"")}</span></div>`).join("");
+$("#p3-warrants").innerHTML=Object.values(W).map(([c,l,d])=>`<div class="ex ${c}"><b>${esc(l)}</b><span>${esc(d)}</span></div>`).join("");
+$("#p4-obs").innerHTML=OBS.map(([l,d])=>`<div class="ex" style="--w:var(--w-disp)"><b>${esc(l)}</b><span>${esc(d)}</span></div>`).join("")+`<div class="ex" style="--w:var(--w-fail)"><b>FATAL · OPEN · RESOLVED</b><span>How serious each break is, and whether it has been answered.</span></div>`;
+
+const pages=[...document.querySelectorAll(".page")];
+$("#steps").innerHTML=pages.map((p,i)=>`<button type="button" data-go="${i}">${i+1}. ${esc(p.dataset.step)}</button>`).join("");
+function go(i){pages.forEach((p,j)=>p.classList.toggle("on",i===j));document.querySelectorAll("#steps button").forEach((b,j)=>b.setAttribute("aria-current",i===j));window.scrollTo(0,0);if(i===pages.length-1)render();try{localStorage.setItem("cg-page",i)}catch(e){}}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){go(+g.dataset.go);}});
+let start=0;try{start=+(localStorage.getItem("cg-page")||0)}catch(e){} if(location.hash==="#map")start=pages.length-1;
+/* ---------- map ---------- */
+const EC={depends_on:"#c9a14a",derived_from:"#d9a94a",presupposes:"#b08a3e",defines:"#a8977c",supports:"#5bbf8a",independently_confirms:"#7fd6a6",contradicts:"#e06464",challenges:"#e08a4a",corresponds_to:"#5bb5d9",illustrates:"#8f7fe0",qualifies:"#a8977c",predicts:"#5bb5d9",fulfills:"#8f7fe0",cites:"#8a9aab",replaces:"#e08a4a",revises:"#e08a4a",belongs_to:"#8a9aab"};
+const usedTypes=[...new Set(E.map(e=>e.type))];
+$("#legend").innerHTML=Object.entries(W).map(([k,[c,l]])=>`<span class="${c}"><i></i>${l}</span>`).join("")+`<span style="margin-left:10px"><i class="ln" style="--c:var(--up)"></i>rests on</span><span><i class="ln" style="--c:var(--down)"></i>rests on it</span>`;
+function visible(n){return showApi||!isApi(n);}
+function ups(id){return E.filter(e=>e.from===id&&UPTYPES.has(e.type));}
+function downs(id){return E.filter(e=>e.to===id&&UPTYPES.has(e.type));}
+function closure(id,dir,acc=new Set()){for(const e of (dir==="up"?ups(id):downs(id))){const nx=dir==="up"?e.to:e.from;if(byId[nx]&&!acc.has(nx)){acc.add(nx);closure(nx,dir,acc);}}return acc;}
+const SHORT={proved:"Proved",cond:"Proved if premise",adm:"Admitted",unv:"Unverified",disp:"Disputed",fail:"Failed"};
+function nodeHTML(n){const [c]=W[n.w]||W.unv;const l=SHORT[n.w]||"Unverified";const fatal=(n.obs||[]).some(o=>o[2]==="FATAL"||o[2]==="OPEN");return `<button class="node ${c}${isApi(n)?" api":""}" type="button" data-id="${esc(n.id)}" title="${esc(n.claim)}">${fatal?'<span class="flag" title="open or fatal obstruction"></span>':""}<b>${esc(n.t)}</b><small>${esc(n.id)} · ${l}</small></button>`;}
+function render(){
+  document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===mode));
+  const vs=N.filter(visible).filter(n=>!q||(n.t+" "+n.claim+" "+n.id).toLowerCase().includes(q));
+  const g=$("#grid");
+  if(mode==="merged"){
+    g.style.gridTemplateColumns=`112px repeat(${PARTS.length},minmax(98px,1fr))`;
+    let h=`<div></div>`+PARTS.map(([,l])=>`<div class="hd">${esc(l)}</div>`).join("");
+    for(const [t,tl] of TIERS){h+=`<div class="rowlab">${esc(tl)}</div>`;for(const [p] of PARTS){h+=`<div class="cell">${vs.filter(n=>n.tier===t&&n.part===p).map(nodeHTML).join("")}</div>`;}}
+    g.innerHTML=h;
+  }else if(mode==="depth"){
+    g.style.gridTemplateColumns=`130px 1fr`;
+    g.innerHTML=TIERS.map(([t,tl])=>`<div class="rowlab">${esc(tl)}</div><div class="row">${vs.filter(n=>n.tier===t).map(nodeHTML).join("")}</div>`).join("");
+  }else{
+    g.style.gridTemplateColumns=`repeat(${PARTS.length},minmax(115px,1fr))`;
+    g.innerHTML=PARTS.map(([,l])=>`<div class="hd">${esc(l)}</div>`).join("")+PARTS.map(([p])=>`<div class="cell">${vs.filter(n=>n.part===p).sort((a,b)=>a.tier-b.tier).map(nodeHTML).join("")}</div>`).join("");
+  }
+  applySel(); requestAnimationFrame(drawEdges);
+}
+function drawEdges(){
+  const svg=$("#edges"),st=$("#stage").getBoundingClientRect();
+  svg.setAttribute("width",st.width);svg.setAttribute("height",st.height);
+  const U=sel?closure(sel,"up"):null, D=sel?closure(sel,"down"):null; let h="";
+  for(const e of E){
+    if(!showAll&&!sel&&!UPTYPES.has(e.type))continue;
+    const a=document.querySelector(`.node[data-id="${CSS.escape(e.from)}"]`),b=document.querySelector(`.node[data-id="${CSS.escape(e.to)}"]`); if(!a||!b) continue;
+    let cls="";
+    if(sel){
+      const upHot=UPTYPES.has(e.type)&&(e.from===sel||U.has(e.from))&&U.has(e.to);
+      const dnHot=UPTYPES.has(e.type)&&(e.to===sel||D.has(e.to))&&D.has(e.from);
+      const touch=e.from===sel||e.to===sel;
+      if(upHot)cls="up";else if(dnHot)cls="down";else if(!touch&&!showAll)continue;
+    }
+    if(isApi(e))cls+=" api";
+    const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+    const x1=ra.left+ra.width/2-st.left,y1=ra.top-st.top+4,x2=rb.left+rb.width/2-st.left,y2=rb.bottom-st.top-4;
+    const my=(y1+y2)/2; const col=cls.includes("up")||cls.includes("down")?"":` style="stroke:${EC[e.type]||"var(--edge)"};opacity:.55"`;
+    h+=`<path class="${cls}"${UPTYPES.has(e.type)&&!cls.trim()?"":col} d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}"/>`;
+  }
+  svg.innerHTML=h;
+}
+function applySel(){
+  const U=sel?closure(sel,"up"):null, D=sel?closure(sel,"down"):null;
+  document.querySelectorAll(".node").forEach(el=>{const id=el.dataset.id;el.classList.toggle("sel",id===sel);el.classList.toggle("isup",!!sel&&U.has(id));el.classList.toggle("isdown",!!sel&&D.has(id));el.classList.toggle("dim",!!sel&&id!==sel&&!U.has(id)&&!D.has(id)&&!E.some(e=>(e.from===sel&&e.to===id)||(e.to===sel&&e.from===id)));});
+}
+const jump=id=>`<a class="jump" data-jump="${esc(id)}">${esc(id)}: ${esc(byId[id]?.t||"(not on map)")}</a>`;
+function edgeLi(e,other){return `<li><span class="et">${esc(e.type.replace(/_/g," "))}</span>${jump(other)}${e.why?`<span class="why">${esc(e.why)}</span>`:""}${e.crossing?`<span class="why">crossing: ${esc(e.crossing)}</span>`:""}</li>`;}
+function panel(id){
+  const n=byId[id];const [c,wl]=W[n.w]||W.unv;
+  const pl=(PARTS.find(p=>p[0]===n.part)||[0,n.part])[1];const tl=(TIERS.find(t=>t[0]===n.tier)||[0,""])[1];
+  const U=[...closure(id,"up")].map(x=>byId[x]).sort((a,b)=>a.tier-b.tier);
+  const D=[...closure(id,"down")].map(x=>byId[x]).sort((a,b)=>a.tier-b.tier);
+  const other=E.filter(e=>!UPTYPES.has(e.type)&&(e.from===id||e.to===id));
+  $("#panel").innerHTML=`<div class="id">${esc(n.id)} · ${esc(tl)}${isApi(n)?" · <b style='color:var(--w-disp)'>proposed</b>":" · reviewed"}</div><h2>${esc(n.t)}</h2><p class="claim">${esc(n.claim)}</p>${n.plain?`<p class="plain">In plain words: ${esc(n.plain)}</p>`:""}
+   <dl><dt>Kind</dt><dd>${esc(pl)}</dd><dt>Role</dt><dd>${esc(n.role)}</dd><dt>Domain</dt><dd>${esc(n.reg)}</dd>${n.order!=null?`<dt>Truth order</dt><dd>${esc(n.order)}</dd>`:""}
+   <dt>How we know it</dt><dd class="wv ${c}">${wl}</dd>${n.scope&&n.scope!=="—"?`<dt>Holds within</dt><dd>${esc(n.scope)}</dd>`:""}${n.out&&n.out!=="—"?`<dt>Outcome</dt><dd>${esc(n.out)}</dd>`:""}<dt>Canon</dt><dd>${esc(n.canon||"open")}</dd></dl>
+   <h3>Receipt</h3><ul><li>${esc(n.rcpt||"No receipt yet. That is itself a finding.")}</li></ul>
+   <h3>Where it stops working</h3>${(n.obs||[]).length?`<ul>${n.obs.map(([t,w,s])=>`<li><span class="sev ${esc(s)}">${esc(s)}</span> · ${esc(t)}<span class="why">${esc(w)}</span></li>`).join("")}</ul>`:`<ul><li>No obstruction recorded.</li></ul>`}
+   <h3>Rests on (${U.length})</h3>${U.length?`<ul>${ups(id).map(e=>edgeLi(e,e.to)).join("")}${U.filter(u=>!ups(id).some(e=>e.to===u.id)).map(u=>`<li><span class="et">further down</span>${jump(u.id)}</li>`).join("")}</ul>`:`<ul><li>Nothing. It is a root: a declared boundary.</li></ul>`}
+   <h3>Rests on it (${D.length})</h3>${D.length?`<ul>${D.map(d=>`<li>${jump(d.id)}</li>`).join("")}</ul><span class="why" style="display:block;margin-top:6px">If this claim fell, these would need another foundation.</span>`:`<ul><li>Nothing yet depends on it.</li></ul>`}
+   ${other.length?`<h3>Other connections</h3><ul>${other.map(e=>edgeLi(e,e.from===id?e.to:e.from)).join("")}</ul>`:""}
+   <button class="clear" type="button" id="clear">Clear selection</button>`;
+}
+function select(id){sel=id;panel(id);applySel();drawEdges();const el=document.querySelector(`.node[data-id="${CSS.escape(id)}"]`);el&&el.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});}
+document.addEventListener("click",e=>{
+  const m=e.target.closest("[data-mode]"); if(m){mode=m.dataset.mode;render();return;}
+  const j=e.target.closest("[data-jump]"); if(j){if(byId[j.dataset.jump])select(j.dataset.jump);return;}
+  if(e.target.id==="clear"){sel=null;applySel();drawEdges();$("#panel").innerHTML=`<p class="empty">Select a claim to see its full record.</p>`;return;}
+  const n=e.target.closest(".node"); if(n){select(n.dataset.id);}
+});
+$("#showApi").addEventListener("change",e=>{showApi=e.target.checked;render();});
+$("#showAll").addEventListener("change",e=>{showAll=e.target.checked;drawEdges();});
+$("#search").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase();render();});
+window.addEventListener("resize",()=>requestAnimationFrame(drawEdges));
+$("#stagebox").addEventListener("scroll",()=>requestAnimationFrame(drawEdges));
+go(Math.min(start,pages.length-1));
+</script>
+</body>
+</html>

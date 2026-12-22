@@ -106,9 +106,9 @@ export interface CustomClassifier {
 /* AI providers                                                               */
 /* -------------------------------------------------------------------------- */
 
-import { PROVIDERS, type ProviderId as SharedProviderId, type ProviderConfig } from '../../semantic-shared/providers';
-export { PROVIDERS } from '../../semantic-shared/providers';
-export type { ProviderConfig, ProviderInfo, WireFormat } from '../../semantic-shared/providers';
+import { PROVIDERS, type ProviderId as SharedProviderId, type ProviderConfig } from './providers/providers';
+export { PROVIDERS } from './providers/providers';
+export type { ProviderConfig, ProviderInfo, WireFormat } from './providers/providers';
 export type ProviderId = Exclude<SharedProviderId, 'openrouter'>;
 export const PROVIDER_IDS: ProviderId[] = ['openai', 'deepseek', 'anthropic', 'ollama', 'custom'];
 

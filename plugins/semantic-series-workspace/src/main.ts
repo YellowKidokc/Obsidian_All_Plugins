@@ -3,7 +3,7 @@ import {
 } from 'obsidian';
 import { StateEffect } from '@codemirror/state';
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from '@codemirror/view';
-import { activeProvider, PROVIDERS } from '../../semantic-shared/providers';
+import { activeProvider, PROVIDERS } from './providers';
 import { Mode, modes, orbits, outputs, pending, rigor, roles, tasks } from './catalog';
 import { Draft, Feedback, matchesPassage, Passage, pluginId, requestEnvelope, SavedResult, sha256 } from './records';
 
@@ -66,6 +66,31 @@ export default class SeriesWorkspace extends Plugin {
     };
     this.registerView(viewType, leaf => new SeriesView(leaf, this));
     this.addSettingTab(new SeriesSettings(this.app, this));
+    // The file is bound only during synchronous Obsidian dispatch. The promise
+    // stays with the caller. No plugin instance, workspace event or global queue.
+    let pending: (() => void) | undefined;
+    const runNote = () => {
+      if (pending) { pending(); return; }
+      const file = this.app.workspace.getActiveFile();
+      if (file?.extension === 'md') {
+        void Promise.resolve(this.reviewNote(file)).then(state => new Notice(String(state || 'Completed')),
+          error => new Notice(String(error)));
+      } else new Notice('Open a Markdown note first.');
+    };
+    runNote.forFile = (target: TFile, dispatch: () => unknown) => {
+      if (pending) throw Error('Command already dispatching');
+      let completion: Promise<unknown> | undefined;
+      pending = () => {
+        const file = target;
+        pending = undefined;
+        completion = Promise.resolve(this.reviewNote(file));
+      };
+      try { dispatch(); }
+      finally { pending = undefined; }
+      if (!completion) throw Error('Command did not start');
+      return completion;
+    };
+    this.addCommand({id:'run-on-note', name:'Run on this note and save proposals', callback:runNote});
     this.addCommand({ id: 'open-review', name: 'Open Series Workspace', callback: () => this.run(() => this.open()) });
     this.addCommand({
       id: 'preview-selection', name: 'Preview selected passage',
@@ -205,6 +230,30 @@ export default class SeriesWorkspace extends Plugin {
     return matchesPassage(source, text, hash);
   }
 
+  private async reviewNote(file: TFile): Promise<string> {
+    const {text,hash}=await this.readSource(file);
+    const index=text.search(/(?:\r?\n){0,2}(?:<!--ontology:v1 |%%--- ONTOLOGY TAGS ---%%|%%--- SEMANTIC TAGS ---%%)/);
+    const quote=index<0?text:text.slice(0,index);
+    const tail=text.slice(quote.length)
+      .replace(/%%--- ONTOLOGY TAGS ---%%[\s\S]*?%%--- END ONTOLOGY TAGS ---%%/g,'')
+      .replace(/<!--ontology:v1 [\s\S]*? :ontology-->/g,'')
+      .replace(/%%--- SEMANTIC TAGS ---%%[\s\S]*?%%--- END SEMANTIC TAGS ---%%/g,'');
+    if (!quote.trim() || tail.trim()) throw Error('Expected one paper followed by metadata. Review this note.');
+    const source={path:file.path,sha256:hash,quote,start:0,end:quote.length,firstLine:1,lastLine:quote.split('\n').length};
+    const draft=this.changeDraft(source,tasks[0],'export');
+    const key=JSON.stringify([source.path,hash,draft.provider,draft.task]);
+    draft.id=await sha256(new TextEncoder().encode(key));
+    const path=this.destination(draft,'json');
+    if (await this.app.vault.adapter.exists(path)){
+      const saved=JSON.parse(await this.app.vault.adapter.read(path));
+      if (saved.id===draft.id && saved.producer===pluginId && saved.source?.quote===quote &&
+          saved.source.sha256===hash && saved.source.path===file.path) return 'draft already current';
+      throw Error('Existing draft differs. Review '+path);
+    }
+    await this.saveOutput(draft,'json',path,undefined,true);
+    return 'local review draft saved';
+  }
+
   private async prepare(file: TFile, displayed: string, start: number, end: number) {
     const { text, hash } = await this.readSource(file);
     if (displayed !== text) {
@@ -256,7 +305,7 @@ export default class SeriesWorkspace extends Plugin {
     });
   }
 
-  saveOutput(draft: Draft, format: 'json' | 'md' | 'html', destination: string, record?: SavedResult) {
+  saveOutput(draft: Draft, format: 'json' | 'md' | 'html', destination: string, record?: SavedResult, quiet=false) {
     return this.serialize(async () => {
       if (!draft.task.allowedModes.includes(draft.mode) || draft.mode === 'preview') throw new Error('Select a writable output mode.');
       if (!await this.isCurrent(draft.source)) throw new Error('The exact source edition has changed.');
@@ -293,7 +342,7 @@ export default class SeriesWorkspace extends Plugin {
           (draft.mode === 'callout' ? '> [!note] Pending human review\n\n' : '') +
           '<pre>' + escaped + '</pre>\n';
       await this.app.vault.create(destination, text);
-      new Notice('Series Workspace saved ' + destination);
+      if(!quiet)new Notice('Series Workspace saved ' + destination);
     });
   }
 

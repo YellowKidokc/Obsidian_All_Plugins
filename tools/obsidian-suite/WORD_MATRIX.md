@@ -1,0 +1,1 @@
+Return records covering each supplied paper. Use paper_id equal to its supplied relative path. Include series_id, title, filename, alt_text, status, descriptors, strong_tags as [{tag,weight}], essence. Include additional page/image records only when supplied in the evidence. Never assign a public visibility or canon status.
