@@ -1,0 +1,29 @@
+.descriptionary-study {
+  overflow: auto;
+  padding: 24px clamp(16px, 4vw, 56px) 72px;
+  max-width: 980px;
+  margin: auto;
+}
+.descriptionary-study .ds-kicker {
+  color: var(--text-accent);
+  font-size: 12px;
+  letter-spacing: .13em;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.descriptionary-study button {margin: 0 6px 6px 0}
+.descriptionary-study h2 {font-size: 2em; margin: 16px 0 0}
+.descriptionary-study .ds-note {color: var(--text-muted); font-size: .88em; margin: 6px 0 14px}
+.descriptionary-study .ds-tabs {margin-top: 16px; display: flex; flex-wrap: wrap}
+.descriptionary-study .ds-tabs button[aria-pressed=true] {background: #74cfbd; color: #102434}
+.descriptionary-study .ds-chart {
+  background: #101e2c;
+  color: #edf5fc;
+  border-radius: 14px;
+  overflow-x: auto;
+  padding: 12px;
+}
+.descriptionary-study .ds-chart :is(svg,img) {display:block; width:100%; min-width: 570px; max-width:none; height:auto}
+.descriptionary-study details {border-top:1px solid var(--background-modifier-border); padding:14px 0}
+.descriptionary-study summary {cursor:pointer; font-weight:600; color:var(--text-accent)}
+.descriptionary-study .ds-reading {white-space:pre-wrap; overflow-wrap:anywhere; margin-top:12px; line-height:1.6}

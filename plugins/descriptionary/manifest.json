@@ -1,0 +1,9 @@
+{
+  "id": "descriptionary",
+  "name": "Descriptionary",
+  "version": "0.1.0",
+  "minAppVersion": "1.6.0",
+  "description": "Explore theological terms with source readings, word matrices, frequency bars and bubble charts.",
+  "author": "Theophysics Research Initiative",
+  "isDesktopOnly": false
+}
